@@ -2,6 +2,9 @@
 
 ## 2026-11-27
 
+### Changed
+- Version 1.6.1-rganz: `references/examples.md` comes from abossard/stop-slop 2.0. It keeps every slop text of the earlier file and adds seven whole inputs (a README, a status, an incident summary, an issue comment, an ADR and more), each with a rewrite and a list of what changed. Six rewrites were changed to follow this fork's rules too. Example 20 lost its bold slogans and its "not X" contrasts, example 18 its bold emphasis and its slogan line. Examples 15, 24 and 27 split sentences over 25 words, and "therefore" and "provides" became "so", "offers" and "has". The README links to the new section name.
+
 ### Added
 - Version 1.6.0-rganz adds the remaining constructions of Clark, Martin & Mahowald 2026 as text rules. `SKILL.md` asks to spell out labels made up during a long session, to use phrases that people already say instead of coined labels and nouns used as verbs, and to give things plain verbs instead of human ones. `references/structures.md` has Human Verbs on Things and Coined Phrases and Nouns as Verbs, with the study's examples, and `references/review.md` checks both. The block for subagents names the study rules.
 - `tools/analyze.py` reports `human_verb_count` and `human_verbs`: a thing as the subject of a verb that needs a person ("`is_file()` swallows that"). The verb list is readcheck's, extended, and it leaves out verbs that engineers use literally of software. About 7 in 10 hits on 85 docs and ADRs are real, so it adds no finding.

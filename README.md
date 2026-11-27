@@ -43,7 +43,7 @@ The skill reviews meaning and context. The analyzer flags sentences to inspect; 
 - [Structures](references/structures.md): repeated framing, hedges, and needed distinctions.
 - [Visuals](references/visuals.md): choosing tables, diagrams, and prose.
 - [Contrast research](references/contrastive-framing-research.md): legitimate contrasts versus redundant framing.
-- [More examples](references/examples.md#real-beforeafter): edits from public repositories.
+- [More examples](references/examples.md#texts-from-repositories): edits from public repositories.
 
 ### Evidence
 
