@@ -83,6 +83,20 @@ When an abstraction hides who acts, name the actor. Software components are acto
 
 **Instead:** Name who or what acts. "The team fixed it that week" beats "the complaint becomes a fix." Use "you" when the reader acts.
 
+### Human Verbs on Things
+
+A verb that needs a person or an animal, with a thing as its subject. Clark, Martin & Mahowald 2026 ([arXiv:2610.29162](https://arxiv.org/abs/2610.29162)) found it in the output of all nine frontier and near-frontier models, in every setting. A subject that doesn't fit its verb makes readers read the sentence again (Trueswell et al. 1994; Kim & Osterhout 2005).
+
+| Instead of | Write |
+|------------|-------|
+| "`is_file()` swallows that and returns False" | "`is_file()` ignores that error and returns False" |
+| "puzzle patterns where this asymmetry bites" | "puzzle patterns where this asymmetry causes a problem" |
+| "the docstring promises they're skipped" | "the docstring says that they are skipped" |
+| "a check that covered str but forgot bytes" | "a check that covered `str` but not `bytes`" |
+| "It eats working memory" | "It uses up working memory" |
+
+Software can act: give it the plain verb for what it does (reads, returns, rejects, drops, causes, shows). Keep "swallows", "forgets", "wants", "promises", "understands" and "assumes" for people. `tools/analyze.py` reports `human_verb_count` and the pairs in `human_verbs`, without a finding: about 7 in 10 of its hits are real, and the small spaCy model misses verbs that it reads as nouns ("the docstring promises").
+
 ## Narrator-from-a-Distance
 
 When a summary hides who does what, name the actor and action. Keep explanations that identify an actual cause.
@@ -156,6 +170,19 @@ A relative clause with its own subject and no "that" or "which": "behaviour the 
 **Rule:** add "that" when the clause has a noun as its subject: "behaviour that the old code never reached", "the tables that ESS needs". With a pronoun, the short form is frequent and reads fine: "the file you sent". Adverbial clauses stay too: "the way it works", "the day we met".
 
 `tools/analyze.py` flags these as `Clause without "that"`. The check is ported from abossard/stop-slop's `readcheck`.
+
+### Coined Phrases and Nouns as Verbs
+
+A label that the writer made up, or a noun used as a verb for the occasion. Readers predict the next word, and reading slows as a word gets harder to predict (Levy 2008). Clark, Martin & Mahowald 2026 found both more often in model text than in paraphrases of it, and the most in long chat and coding sessions, where a label from the work comes back in the summary.
+
+| Instead of | Write |
+|------------|-------|
+| "Every behavioral test was verified red against the original source" | "I checked that every behavioral test fails on the original code" |
+| "the existing xfailed lazy-intermediate Lookup behavior" | Name the test and say in a clause what it does |
+| "the 7c fix", "arm B", "the pending skill" in a summary for someone who wasn't there | What each one is: "the fix for the wrapper test on Arch Linux" |
+| "calendar it" | "put it in your calendar" |
+
+Use the phrase that people already say for the thing. When none exists, spend a clause on it. Nouns that became ordinary verbs are fine: "filter", "bottle", "mirror". No check finds these: the study needed a corpus for coined phrases and a classifier for nouns used as verbs.
 
 ## Sycophantic Openers
 

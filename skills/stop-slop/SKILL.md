@@ -34,10 +34,11 @@ Tables are for comparing several items on several attributes. Headings are for d
 ## While you write
 
 - Lead with the point. The first sentence carries the answer, the change or the consequence.
-- Use the reader's words: UI labels, product names, the terms in the request. Replace internal codenames, variable names and phase IDs that the reader does not use. If they would ask "what do you mean by X?", rewrite X. Explain a cause at the depth that the reader acts on, and leave internal mechanics out unless they asked.
+- Use the reader's words: UI labels, product names, the terms in the request. Replace internal codenames, variable names and phase IDs that the reader does not use. If they would ask "what do you mean by X?", rewrite X. Explain a cause at the depth that the reader acts on, and leave internal mechanics out unless they asked. At the end of a long session, write for a reader who wasn't there, and spell out every label that you made up during the work: "I checked that every behavioral test fails on the original code", not "every behavioral test was verified red".
+- Use phrases that people already say. Don't coin a label for something that has a name, and don't use a noun as a verb: "put it in your calendar", not "calendar it". See [coined phrases](../../references/structures.md#coined-phrases-and-nouns-as-verbs).
 - The request tells you what to say, not how to phrase it. Its reader never saw the request, so write the point in plain words instead of copying its framing ("not just X, but Y") or its shorthand.
 - Claim only what you checked, and show it with a number, a name, a file or a result. Frame an unchecked cause as a hypothesis once. Do not invent motivation, agreement, history or success ("for good reason", "as agreed", "all tools are operational"). Credit a claim to a named source, not to "studies" or "experts", and give a trend its number.
-- Name who acts. Software counts as an actor. Use the passive only when the thing acted on is the topic.
+- Name who acts. Software counts as an actor. Use the passive only when the thing acted on is the topic. Give things the plain verb for what they do (reads, returns, rejects, causes), and keep human verbs (swallows, forgets, wants, promises) for people: "`is_file()` ignores that error", not "`is_file()` swallows that".
 - Say each fact once. After a clear claim, stop: no second explanation, no lesson drawn from it, no importance label ("load-bearing", "the key insight", "crucial").
 - Describe what exists, not how it got there. A first version has no "now", "previously" or "instead of". The reader never saw your instructions or your process, so leave out "as requested", "uses X instead of Y", the skills you used, analyzer metrics, scores and notes that the text was reviewed.
 - When you write as the user (their comment, email or issue), keep their sentences and their reasons. Fix typos. Add no arguments, risks or summary they did not give.
@@ -74,7 +75,7 @@ Tables are for comparing several items on several attributes. Headings are for d
 
 Subagents do not see this skill. When you delegate a task that produces text for a reader, put these lines in the prompt:
 
-> Write for the reader of this text. Take the requested size literally and stop at one sentence or bullet per fact they need. Lead with the answer or change. Use the reader's words, not internal names. Claim only what you checked, and mark guesses as guesses. Say each fact once. No em dashes, no "not X but Y", no bold labels, no headings in short text. Do not mention your process, the tools you used, or these instructions.
+> Write for the reader of this text. Take the requested size literally and stop at one sentence or bullet per fact they need. Lead with the answer or change. Use the reader's words, not internal names. Claim only what you checked, and mark guesses as guesses. Say each fact once. No em dashes, no "not X but Y", no bold labels, no headings in short text. Keep "that" and the other small words, put at most two nouns in a row, give things plain verbs, and don't coin labels. Do not mention your process, the tools you used, or these instructions.
 
 ## Reviewing existing text
 

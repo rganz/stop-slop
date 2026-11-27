@@ -1168,6 +1168,57 @@ def _noun_stacks(tokens: list) -> list[str]:
     return stacks
 
 
+# Verbs that need a person or an animal as subject (Clark, Martin & Mahowald
+# 2026, construction 2). readcheck's list, extended. Left out are verbs that
+# engineers use literally of software (ignore, expect, refuse, know, see,
+# decide, learn, kill, sleep, die, live, hide, argue) and "deserve", which
+# takes things in ordinary English ("a concept that deserves its own type").
+HUMAN_VERBS = {
+    "eat", "swallow", "bite", "chew", "digest", "choke", "devour", "gobble", "starve",
+    "think", "believe", "understand", "misunderstand", "remember", "forget", "realize",
+    "wonder", "doubt", "trust", "imagine", "suspect", "assume",
+    "hope", "wish", "want", "prefer", "love", "hate", "fear", "worry", "care", "enjoy",
+    "dislike", "regret", "panic", "dread",
+    "promise", "admit", "confess", "pretend", "apologize", "forgive", "insist",
+    "complain", "beg", "scream", "shout", "cry", "whisper", "lie", "cheat", "steal",
+    "fight", "sneak", "lurk", "haunt", "breathe",
+}
+THING_PRONOUNS = {"it", "this", "that", "these", "those", "which"}
+# Nouns for people, and for agents and clients that act for people.
+PERSON_NOUNS = {
+    "user", "person", "people", "team", "developer", "engineer", "reader", "writer",
+    "author", "maintainer", "reviewer", "customer", "admin", "administrator", "operator",
+    "owner", "member", "student", "teacher", "colleague", "human", "man", "woman",
+    "child", "kid", "everyone", "anyone", "someone", "nobody", "folk", "guy",
+    "agent", "subagent", "assistant", "client", "manager", "lead", "partner", "staff",
+    "employee", "caregiver", "resident", "patient", "doctor", "nurse", "tester", "contributor",
+    "caller",
+}
+
+
+def _human_verbs_on_things(tokens: list) -> list[tuple[str, str]]:
+    """(subject, verb) where a thing is the subject of a verb that needs a person.
+
+    Ported from abossard/stop-slop's readcheck (MIT) with longer lists:
+    "`is_file()` swallows that", "the docstring promises". A pronoun counts as
+    a thing only when it is it, this, that, these, those or which.
+    """
+    found = []
+    for tok in tokens:
+        verb = tok.head
+        if tok.dep_ != "nsubj" or verb.pos_ != "VERB" or tok.i > verb.i or verb.lemma_.lower() not in HUMAN_VERBS:
+            continue
+        lower = tok.lower_
+        thing = (
+            lower in THING_PRONOUNS
+            or _is_placeholder(tok)
+            or (tok.pos_ == "NOUN" and tok.lemma_.lower() not in PERSON_NOUNS)
+        )
+        if thing:
+            found.append((_shown_token(tok), verb.text))
+    return found
+
+
 RELATIVIZER_TAGS = {"WDT", "WP"}
 FINITE_TAGS = {"VBD", "VBP", "VBZ", "MD"}
 # "the way it works" and "the day we met" drop "that" without an object gap.
@@ -1775,12 +1826,26 @@ def _excerpt(sentence: str) -> str:
     return sentence[:120] + ("..." if len(sentence) > 120 else "")
 
 
+def _glossary_entry(sentence: str, match) -> bool:
+    """A bold term with a colon alone on its line, the definition below it.
+
+    That is the glossary format of the domain-modeling skill ("**Order**:" and
+    the definition on the next line). The term is the content, not a field name.
+    A list item ("- **Term**: explanation") still counts as a label.
+    """
+    rest_of_line = sentence[match.end():].split("\n", 1)[0]
+    return not rest_of_line.strip() and not re.match(r"\s*(?:[-+*]|\d+[.)])\s", sentence)
+
+
 def _document_issues(shown: list[str], kinds: list[str]) -> dict[int, list[str]]:
     """Issues that need the whole document: bold-label openers and repeated sentences."""
     issues: dict[int, list[str]] = {}
     prose = [idx for idx, kind in enumerate(kinds) if kind == "prose"]
 
-    labels = [(idx, match.group(0).strip()) for idx in prose if (match := BOLD_LABEL_RE.match(shown[idx]))]
+    labels = [
+        (idx, match.group(0).strip()) for idx in prose
+        if (match := BOLD_LABEL_RE.match(shown[idx])) and not _glossary_entry(shown[idx], match)
+    ]
     if len(labels) >= BOLD_LABEL_MIN:
         for idx, label in labels:
             issues.setdefault(idx, []).append(
@@ -1854,6 +1919,8 @@ def analyze_text(text: str) -> dict:
             "coordination_lengths": {"pairs": 0, "triads": 0, "longer": 0},
             "noun_stack_count": 0,
             "noun_stacks": [],
+            "human_verb_count": 0,
+            "human_verbs": [],
             "english_stopword_share": 0,
             "language_warning": None,
             "findings": [],
@@ -1910,6 +1977,7 @@ def analyze_text(text: str) -> dict:
     visual_findings, bold_density = _detect_visuals(raw_text, read_word_count)
     coordinations = [n for tokens in sentence_tokens for n in _coordination_lengths(tokens)]
     noun_stacks = [p for tokens in sentence_tokens for p in _noun_stacks(tokens)]
+    human_verbs = [f"{s} ... {v}" for tokens in sentence_tokens for s, v in _human_verbs_on_things(tokens)]
     english_share, language_warning = _language_check(words)
 
     result = {
@@ -1956,6 +2024,8 @@ def analyze_text(text: str) -> dict:
         },
         "noun_stack_count": len(noun_stacks),
         "noun_stacks": noun_stacks,
+        "human_verb_count": len(human_verbs),
+        "human_verbs": human_verbs,
         "english_stopword_share": english_share,
         "language_warning": language_warning,
         "findings": findings,
@@ -2071,6 +2141,13 @@ def _format_human(result: dict) -> str:
         lines.append(
             f"Noun stacks:         {len(stacks)} ({', '.join(stacks[:5])}"
             f"{', ...' if len(stacks) > 5 else ''})"
+        )
+
+    human = result.get("human_verbs") or []
+    if human:
+        lines.append(
+            f"Human verbs:         {len(human)} ({', '.join(human[:5])}"
+            f"{', ...' if len(human) > 5 else ''})"
         )
 
     markers = result.get("signature_markers") or {}

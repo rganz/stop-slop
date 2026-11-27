@@ -40,6 +40,8 @@ Review with these checks after the ones in [SKILL.md](../skills/stop-slop/SKILL.
 - Most lists have exactly three items? Keep the real items, whatever their count.
 - Zombie nouns ("the configuration of")? Use the verb.
 - Clause without "that" after a noun subject ("the tables ESS needs")? Add "that". See [Clauses Without "That"](structures.md#clauses-without-that).
+- A thing that swallows, forgets, wants or promises? Give it the plain verb for what it does. See [Human Verbs on Things](structures.md#human-verbs-on-things).
+- A label from the work ("the 7c fix", "verified red") or a noun used as a verb ("calendar it")? Say what it is in words that the reader knows. See [Coined Phrases](structures.md#coined-phrases-and-nouns-as-verbs).
 - Three nouns in a row ("context isolation demand")? Say how they relate with "of", "for" or a clause. See [Noun Stacks](structures.md#noun-stacks).
 - Dramatic verb ("unveiled," "forged a partnership," "serves as")? Use the plain one.
 - Trailing ", ensuring X"? Cut it or make it a sentence.

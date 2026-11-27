@@ -1645,6 +1645,46 @@ class TestClausesWithoutThat:
         assert 'Clause without "that": "bug the `retry_loop` helper caused": add "that" after "bug"' in issues
 
 
+class TestHumanVerbs:
+    """Human verbs on things are counted, with no finding."""
+
+    @pytest.mark.parametrize("text,pair", [
+        ("`is_file()` swallows that and returns False.", "`is_file()` ... swallows"),
+        ("It eats working memory you need for understanding.", "It ... eats"),
+    ])
+    def test_counted(self, analyze_module, text, pair):
+        result = analyze_module.analyze_text(text)
+        assert result["human_verbs"] == [pair]
+        assert not any(i.startswith("Human verb") for i in _issues_of(result))
+
+    @pytest.mark.parametrize("text", [
+        "The user wants a faster report.",
+        "The service ignores that error and returns False.",
+        "Give more space to things that deserve it.",
+        "Tests should cover behavior that callers care about.",
+    ], ids=["person", "plain-verb", "deserve", "caller"])
+    def test_controls_not_counted(self, analyze_module, text):
+        assert analyze_module.analyze_text(text)["human_verb_count"] == 0
+
+
+class TestGlossaryEntries:
+    """A bold term alone on its line is a glossary entry, not a bold label."""
+
+    GLOSSARY = (
+        "**Order**:\nA request from a customer to deliver goods.\n\n"
+        "**Invoice**:\nA request for payment sent to a customer after delivery.\n"
+    )
+
+    def test_glossary_not_flagged(self, analyze_module):
+        issues = _issues_of(analyze_module.analyze_text(self.GLOSSARY))
+        assert not any(i.startswith("Bold label opener") for i in issues)
+
+    def test_definition_list_still_flagged(self, analyze_module):
+        text = "- **Continue**: stay put.\n- **Subagent**: send a task to its own window.\n"
+        issues = _issues_of(analyze_module.analyze_text(text))
+        assert sum(i.startswith("Bold label opener") for i in issues) == 2
+
+
 class TestDecisiveness:
     """C11 — "decisive" importance-inflation frames, without flagging the
     ordinary military, sports and character senses of the adjective."""

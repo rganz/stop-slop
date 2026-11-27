@@ -3,6 +3,17 @@
 ## 2026-11-27
 
 ### Added
+- Version 1.6.0-rganz adds the remaining constructions of Clark, Martin & Mahowald 2026 as text rules. `SKILL.md` asks to spell out labels made up during a long session, to use phrases that people already say instead of coined labels and nouns used as verbs, and to give things plain verbs instead of human ones. `references/structures.md` has Human Verbs on Things and Coined Phrases and Nouns as Verbs, with the study's examples, and `references/review.md` checks both. The block for subagents names the study rules.
+- `tools/analyze.py` reports `human_verb_count` and `human_verbs`: a thing as the subject of a verb that needs a person ("`is_file()` swallows that"). The verb list is readcheck's, extended, and it leaves out verbs that engineers use literally of software. About 7 in 10 hits on 85 docs and ADRs are real, so it adds no finding.
+
+### Changed
+- `Bold label opener` skips glossary entries: a bold term with a colon alone on its line and the definition below, the format of the domain-modeling skill. Definition lists ("- **Term**: explanation") still count.
+
+### Not added
+- The translator check of abossard's 2.0 ("read each sentence as a translator would"). Two agents revised six AI-written texts from a long session with stop-slop, one with this sentence and one without. With it, the texts grew by 10%, long sentences went from 0 to 5 and subjects far from their verbs from 2 to 6, and 3 of 149 facts changed, one of them reversed. Without it, all 149 facts stayed.
+- A round trip through Japanese, the study's own method, as a check. Two agents translated the same six texts to Japanese and back. The round trip added constructions instead of removing them (clauses without "that" 1 to 3, subjects far from their verbs 2 to 5) and changed 7 of 149 facts.
+
+### Added
 - Version 1.5.0-rganz: `tools/analyze.py` flags `Clause without "that"`, an object relative clause with a noun subject and no "that": "behaviour the old code never reached". A pronoun subject ("the file you sent") and adverbial heads ("the way it works") stay unflagged. The check is ported from abossard/stop-slop's `readcheck`, after Clark, Martin & Mahowald 2026. On 75 English docs and 10 ADRs it found 68 clauses, and all but one were real. `references/structures.md` gives the rule, and `SKILL.md` and `references/review.md` point to it. The skill's own text now keeps its "that" in nine places.
 
 ### Changed
