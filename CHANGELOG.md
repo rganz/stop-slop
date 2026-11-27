@@ -5,6 +5,12 @@
 ### Changed
 - The plugin installs from rganz/stop-slop. It keeps the AI-tell rules and the slopometer, which abossard/stop-slop dropped in 2.0.0. It holds the changes of the 2026-11-17 section below.
 
+### Fixed
+- Version 1.2.1-rganz.
+- `Subject far from verb` counts the distance as the message says, "10 words apart", like abossard's `readcheck` and the quick check. It counted the words between subject and verb, one fewer, and missed sentences such as "Changes that involve destructive actions or hard-to-reverse decisions are one-way doors."
+- `Subject far from verb` counts only words with a letter or digit, so masked code and markdown symbols add nothing. It skips a pair with a colon, semicolon or dash between them, where the parser joined two clauses ("Trigger: what fires each run ... or a schedule"). On 85 English docs and ADRs, the findings drop from 35 to 24, and about half are real instead of about a third. readcheck's verb-to-object check was not ported: on the same files, almost all of its hits were verbs at the start of a bullet read as part of a long object.
+- A period, question mark or exclamation mark at the end of a quote still ends the sentence. The quote masking blanked it, and two sentences merged into one.
+
 ### Added
 - Version 1.2.0-rganz.
 - `tools/analyze.py` reports `noun_stack_count` and `noun_stacks`: three or more nouns in a row that modify one head noun. The check is ported from abossard/stop-slop's `readcheck`, after Clark, Martin & Mahowald 2026. It adds no finding, because many stacks in technical prose are established terms. It skips headings, symbols and stacks in a sentence without another verb, where the parser most likely read a verb as a noun. `references/structures.md` gives the rule under Noun Stacks.

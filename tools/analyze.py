@@ -652,10 +652,24 @@ def _mask_non_prose(text: str, quotes: bool = True) -> str:
     With quotes=False, quoted text stays, for metrics that measure what the
     reader reads.
     """
-    patterns = (INLINE_CODE_RE, LINK_TARGET_RE, BARE_URL_RE) + ((QUOTED_RE,) if quotes else ())
-    for pattern in patterns:
+    for pattern in (INLINE_CODE_RE, LINK_TARGET_RE, BARE_URL_RE):
         text = pattern.sub(lambda match: " " * len(match.group(0)), text)
+    if quotes:
+        text = QUOTED_RE.sub(_blank_quote, text)
     return text
+
+
+def _blank_quote(match) -> str:
+    """Blank a quote but keep the period, question or exclamation mark that ends it.
+
+    In 'removed "pinpointed." Reproducing ...' the period inside the quote also
+    ends the sentence, and blanking it would merge two sentences.
+    """
+    quoted = match.group(0)
+    end = re.search(r"[.!?]+(?=[\"”]$)", quoted)
+    if not end:
+        return " " * len(quoted)
+    return " " * end.start() + end.group(0) + " " * (len(quoted) - end.end())
 
 
 def _trimmed_span(text: str, start: int, end: int) -> tuple[int, int] | None:
@@ -950,8 +964,18 @@ def _mean_dependency_distance(sentence_tokens: list[list]) -> float:
     return round(statistics.mean(sentence_means), 4)
 
 
+# A colon, semicolon or dash between subject and verb almost always means the
+# parser joined two clauses: "Trigger: what fires each run ... or a schedule".
+CLAUSE_BREAKS = {":", ";", "—", "–", "--"}
+
+
 def _subject_verb_gaps(tokens: list) -> list[tuple[str, str, int]]:
-    clean = [tok for tok in tokens if not tok.is_punct]
+    """(subject, verb, distance) for subjects SUBJECT_VERB_GAP or more words from their verb.
+
+    Distance counts words as in "10 words apart", like readcheck: only tokens
+    with a letter or digit, so masked code, spaces and markdown symbols add nothing.
+    """
+    clean = [tok for tok in tokens if not tok.is_space and any(ch.isalnum() for ch in tok.text)]
     positions = {tok.i: idx for idx, tok in enumerate(clean)}
     gaps = []
     for tok in clean:
@@ -960,9 +984,13 @@ def _subject_verb_gaps(tokens: list) -> list[tuple[str, str, int]]:
         head = tok.head
         if head.i not in positions or head.pos_ not in ("VERB", "AUX"):
             continue
-        gap = abs(positions[head.i] - positions[tok.i]) - 1
-        if gap >= SUBJECT_VERB_GAP:
-            gaps.append((tok.text, head.text, gap))
+        distance = abs(positions[head.i] - positions[tok.i])
+        if distance < SUBJECT_VERB_GAP:
+            continue
+        low, high = sorted((tok.i, head.i))
+        if any(t.text in CLAUSE_BREAKS for t in tokens if low < t.i < high):
+            continue
+        gaps.append((tok.text, head.text, distance))
     return gaps
 
 

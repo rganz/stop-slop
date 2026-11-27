@@ -452,6 +452,10 @@ class TestNonProseMasking:
         result = analyze_module.analyze_text('The "pool" utilizes memory.')
         assert 'Plain word: "utilizes" -> "use"' in _issues_of(result)
 
+    def test_period_inside_quote_still_ends_sentence(self, analyze_module):
+        result = analyze_module.analyze_text('We removed "exact" and "pinpointed." The rest stays as it was.')
+        assert result["sentence_count"] == 2
+
     def test_quoted_text_counts_toward_word_count(self, analyze_module):
         """The reader still reads a quoted word, so it counts toward length."""
         assert analyze_module.analyze_text('Say "hello world" twice.')["word_count"] == 4
@@ -559,6 +563,21 @@ class TestSubjectVerbDistance:
             'Subject far from verb: "service" ... "crashed"' in i
             for i in _issues_of(result)
         )
+
+    def test_ten_words_apart_flagged(self, analyze_module):
+        """Distance counts like "10 words apart", as readcheck and the quick check do."""
+        result = analyze_module.analyze_text(
+            "Changes that involve destructive actions or hard-to-reverse decisions are one-way doors."
+        )
+        assert 'Subject far from verb: "Changes" ... "are" (10 words apart)' in _issues_of(result)
+
+    def test_label_colon_not_flagged(self, analyze_module):
+        """A colon between subject and verb means the parser joined two clauses."""
+        result = analyze_module.analyze_text(
+            "- **Trigger**: what fires each run, an **event** (a new email, a new issue) "
+            "or a **schedule** (every morning)."
+        )
+        assert not any("Subject far from verb" in i for i in _issues_of(result))
 
     def test_close_subject_verb_not_flagged(self, analyze_module):
         result = analyze_module.analyze_text(
