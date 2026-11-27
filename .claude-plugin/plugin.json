@@ -1,7 +1,7 @@
 {
   "name": "stop-slop",
   "description": "Remove AI writing patterns from prose. Catches banned phrases, structural clichés, rhythm issues, and AI tells.",
-  "version": "1.1.0-rganz",
+  "version": "1.2.0-rganz",
   "author": {
     "name": "Hardik Pandya (forked by abossard, then rganz)",
     "url": "https://hvpandya.com"

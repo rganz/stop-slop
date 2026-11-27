@@ -1009,6 +1009,58 @@ def _coordination_lengths(tokens: list) -> list[int]:
     return lengths
 
 
+NOUN_STACK_NOUNS = 3
+
+
+def _stack_word(tok) -> bool:
+    return tok.pos_ in ("NOUN", "PROPN") and any(ch.isalpha() for ch in tok.text)
+
+
+def _common_noun(tok) -> bool:
+    """A noun that counts toward a stack. A capital after the first letter marks
+    a product name ("PostgreSQL", "OpenAPI"), which the small model often tags
+    NOUN. Acronyms in capitals ("API", "URL") still count."""
+    rest = tok.text[1:]
+    return tok.pos_ == "NOUN" and (rest == rest.lower() or tok.text.isupper())
+
+
+def _noun_stacks(tokens: list) -> list[str]:
+    """Phrases of three or more common nouns that modify one head noun.
+
+    Ported from abossard/stop-slop's readcheck (MIT), after Clark, Martin &
+    Mahowald 2026. Proper nouns stay in the phrase but don't count, so a product
+    name before a noun is not a stack, and two nouns joined by a hyphen count
+    as one. Filters drop the parser's usual mistakes. Only words with a letter
+    count, so "## Option" is no stack. The nouns must stand next to each other,
+    so a masked code span can't join them. The head must not be the root of the
+    sentence, and the sentence must keep a verb outside the phrase. Otherwise the
+    parser most likely read a verb as a noun, as in "Track tenant deployments"
+    or "the dev server defeats". Headings and labels drop out for the same reason.
+    """
+    in_sentence = {tok.i for tok in tokens}
+    stacks = []
+    for tok in tokens:
+        if not _stack_word(tok) or tok.dep_ == "compound":
+            continue
+        chain, frontier = [tok], [tok]
+        while frontier:
+            for child in frontier.pop().children:
+                if child.dep_ == "compound" and _stack_word(child) and child.i in in_sentence:
+                    chain.append(child)
+                    frontier.append(child)
+        members = {member.i for member in chain}
+        doc = tok.doc
+        if any(i not in members and doc[i].text != "-" for i in range(min(members), max(members) + 1)):
+            continue
+        hyphen_joins = sum(1 for i in members if i + 2 in members and doc[i + 1].text == "-")
+        if sum(_common_noun(member) for member in chain) - hyphen_joins < NOUN_STACK_NOUNS:
+            continue
+        if tok.dep_ == "ROOT" or not any(t.pos_ in ("VERB", "AUX") and t.i not in members for t in tokens):
+            continue
+        stacks.append(doc[min(members):max(members) + 1].text)
+    return stacks
+
+
 def _trailing_ing_clause(tokens: list) -> str | None:
     """Return the start of a comma-led -ing clause that runs to the sentence end."""
     words = [t for t in tokens if not t.is_punct and not t.is_space]
@@ -1599,6 +1651,8 @@ def analyze_text(text: str) -> dict:
             "visual_findings": [],
             "bold_density": 0,
             "coordination_lengths": {"pairs": 0, "triads": 0, "longer": 0},
+            "noun_stack_count": 0,
+            "noun_stacks": [],
             "english_stopword_share": 0,
             "language_warning": None,
             "findings": [],
@@ -1641,6 +1695,7 @@ def analyze_text(text: str) -> dict:
     textstat_metrics = _compute_textstat_metrics(read_text, sentence_tokens)
     visual_findings, bold_density = _detect_visuals(raw_text, read_word_count)
     coordinations = [n for tokens in sentence_tokens for n in _coordination_lengths(tokens)]
+    noun_stacks = [p for tokens in sentence_tokens for p in _noun_stacks(tokens)]
     english_share, language_warning = _language_check(words)
 
     result = {
@@ -1685,6 +1740,8 @@ def analyze_text(text: str) -> dict:
             "triads": coordinations.count(3),
             "longer": sum(1 for n in coordinations if n > 3),
         },
+        "noun_stack_count": len(noun_stacks),
+        "noun_stacks": noun_stacks,
         "english_stopword_share": english_share,
         "language_warning": language_warning,
         "findings": findings,
@@ -1793,6 +1850,13 @@ def _format_human(result: dict) -> str:
             f"Coordinations:       {coordinations['pairs']} pairs, "
             f"{coordinations['triads']} triads, {coordinations['longer']} longer "
             f"(no threshold, compare like-sized texts only)"
+        )
+
+    stacks = result.get("noun_stacks") or []
+    if stacks:
+        lines.append(
+            f"Noun stacks:         {len(stacks)} ({', '.join(stacks[:5])}"
+            f"{', ...' if len(stacks) > 5 else ''})"
         )
 
     markers = result.get("signature_markers") or {}

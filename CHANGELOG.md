@@ -3,7 +3,11 @@
 ## 2026-11-27
 
 ### Changed
-- The plugin is version 1.1.0-rganz and installs from rganz/stop-slop. It keeps the AI-tell rules and the slopometer, which abossard/stop-slop dropped in 2.0.0. It holds the changes of the 2026-11-17 section below.
+- The plugin installs from rganz/stop-slop. It keeps the AI-tell rules and the slopometer, which abossard/stop-slop dropped in 2.0.0. It holds the changes of the 2026-11-17 section below.
+
+### Added
+- Version 1.2.0-rganz.
+- `tools/analyze.py` reports `noun_stack_count` and `noun_stacks`: three or more nouns in a row that modify one head noun. The check is ported from abossard/stop-slop's `readcheck`, after Clark, Martin & Mahowald 2026. It adds no finding, because many stacks in technical prose are established terms. It skips headings, symbols and stacks in a sentence without another verb, where the parser most likely read a verb as a noun. `references/structures.md` gives the rule under Noun Stacks.
 
 ## 2026-11-17
 

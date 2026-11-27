@@ -50,7 +50,7 @@ Run the slopometer on documents and on any text the user asks you to review. Ski
 - The analyzer skips inline code, URLs and text in double quotes, so a quoted word counts as a mention.
 - `language_warning` set: the text is not English, and the word lists and detectors are. Tell the user, apply the structural rules by hand, and treat an empty `findings` as unchecked.
 
-Use the JSON metrics (burstiness, ttr, ai_vocabulary_density, passive_voice_rate, coordination_lengths, findings[], visual_findings[]) to prioritize edits, then re-run after revision.
+Use the JSON metrics (burstiness, ttr, ai_vocabulary_density, passive_voice_rate, coordination_lengths, noun_stack_count, noun_stacks, findings[], visual_findings[]) to prioritize edits, then re-run after revision.
 
 ## Quick Checks
 
@@ -89,6 +89,7 @@ Before delivering prose:
 - "Three X, each closed/covered/measured"? Drop the count and the grade, keep the list.
 - Most lists have exactly three items? Keep the real items, whatever their count.
 - Zombie nouns ("the configuration of")? Use the verb.
+- Three nouns in a row ("context isolation demand")? Say how they relate with "of", "for" or a clause. See [Noun Stacks](../../references/structures.md#noun-stacks).
 - Dramatic verb ("unveiled," "forged a partnership," "serves as")? Use the plain one.
 - Trailing ", ensuring X"? Cut it or make it a sentence.
 - Subject and verb 10+ words apart? Move them together.

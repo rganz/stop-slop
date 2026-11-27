@@ -1549,6 +1549,40 @@ class TestCoordinationLengths:
         assert "Coordinations:       0 pairs, 3 triads, 0 longer" in output
 
 
+class TestNounStacks:
+    """Three or more nouns in a row are counted, with no finding."""
+
+    @pytest.mark.parametrize("text,phrase", [
+        ("The students wore a community service honor cord.", "community service honor cord"),
+        ("We built a worker for the context isolation demand.", "context isolation demand"),
+    ])
+    def test_stack_counted(self, analyze_module, text, phrase):
+        result = analyze_module.analyze_text(text)
+        assert result["noun_stacks"] == [phrase]
+        assert result["noun_stack_count"] == 1
+        assert _issues_of(result) == []
+
+    @pytest.mark.parametrize("text", [
+        "The error message was shown.",
+        "Open the PostgreSQL connection string.",
+        "We updated the health-model documentation.",
+        "## Option",
+        "Track tenant deployments.",
+        "Call `TenantRegistry` service logs now.",
+    ], ids=["two-nouns", "product-name", "hyphen", "heading-symbols", "verb-read-as-noun", "masked-code"])
+    def test_controls_not_counted(self, analyze_module, text):
+        assert analyze_module.analyze_text(text)["noun_stack_count"] == 0
+
+    def test_empty_input_has_noun_stack_keys(self, analyze_module):
+        result = analyze_module.analyze_text("")
+        assert result["noun_stack_count"] == 0 and result["noun_stacks"] == []
+
+    def test_human_output_prints_noun_stacks(self, analyze_module):
+        result = analyze_module.analyze_text("The students wore a community service honor cord.")
+        output = analyze_module._format_human(result)
+        assert "Noun stacks:         1 (community service honor cord)" in output
+
+
 class TestDecisiveness:
     """C11 — "decisive" importance-inflation frames, without flagging the
     ordinary military, sports and character senses of the adjective."""

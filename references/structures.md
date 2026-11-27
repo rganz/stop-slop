@@ -140,6 +140,14 @@ Keep openers that identify a condition or cause. "What makes this hard is..." be
 | Lazy extremes (every, always, never, everyone, everybody, nobody) | False authority. Use specifics instead of sweeping claims. |
 | Empty intensifiers ("really," "just," "literally," "honestly," "simply") | Empty emphasis. See the Adverbs section of phrases.md for the full list. |
 
+### Noun Stacks
+
+Three or more nouns in a row, where the first ones modify the last: "context isolation demand", "LobosY microservices API standardization". The reader has to work out how the nouns relate. Clark, Martin & Mahowald 2026 ([arXiv:2610.29162](https://arxiv.org/abs/2610.29162)) found that most frontier models stack more nouns than human writers, and earlier reading studies tie such stacks to slower reading.
+
+**Rule:** put at most two nouns in a row. Say how the others relate with "of", "for" or a clause: "the demand for isolated contexts", "a standard for the APIs of the LobosY microservices". Two nouns are normal ("error message"), a product name before a noun doesn't count ("PostgreSQL connection"), and a hyphen already groups two nouns ("health-model"). An established term that your readers use every day can stay ("browser address bar").
+
+`tools/analyze.py` reports `noun_stack_count` and the phrases in `noun_stacks`, without a finding, because about half of the stacks in technical prose are established terms. It skips headings and stacks without a verb in the sentence, where the parser most likely read a verb as a noun ("Track tenant deployments"). Some verbs still slip through ("the dev server defeats"). Compare the count between drafts of the same text, and rewrite the stacks that a reader outside the project wouldn't know. The check is ported from abossard/stop-slop's `readcheck`.
+
 ## Sycophantic Openers
 
 Agreement before content. A measured artifact of preference tuning: reward models favour responses that match the user's stated view ([arXiv:2310.13548](https://arxiv.org/abs/2310.13548)).
