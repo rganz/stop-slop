@@ -3,6 +3,8 @@
 ## 2026-11-27
 
 ### Changed
+- Version 1.3.0-rganz merges abossard's release of 2026-10-24, described in its own section below. `SKILL.md` follows his structure: before, while and after writing, with a shape and ceiling per channel. The rules from the 2026-11-17 section now sit in "While you write" and in the tells of "After you write". The full checklist, with the checks added on 2026-11-17, is in `references/review.md`.
+- `--findings` prints the language warning above the findings. Without it, a German text came back as "No findings." and looked clean.
 - The plugin installs from rganz/stop-slop. It keeps the AI-tell rules and the slopometer, which abossard/stop-slop dropped in 2.0.0. It holds the changes of the 2026-11-17 section below.
 
 ### Fixed
@@ -40,6 +42,24 @@
 - `TestWrapper`'s python3-fallback case passes where uv lives in `/usr/bin`, as with the Arch package. Dropping uv's directory from PATH used to drop bash with it, and the wrapper exited 127. The test now links bash, dirname and python3 into a temp directory first. Issue #3, item 7c.
 - `tools/analyze.py` reads "it's" as "it is" and accepts curly apostrophes when it matches AI phrases and sentence starters. "It's worth noting", "It’s important to note" and "In today’s" went unflagged before.
 - `tools/analyze.py` flags the filler phrases that `references/phrases.md` tells writers to cut: "at its core", "at the end of the day", "when it comes to", "in a world where" and "the reality is". Each yields a `Filler phrase` issue. "At its core" and "at the end of the day" need a following comma, so their literal sense stays unflagged. A test checks every phrase on that list against the analyzer.
+## 2026-10-24
+
+### Changed
+- `SKILL.md` works before drafting. The author takes the requested size literally, notes what the reader needs, picks a shape and ceiling per channel (chat, status, PR, commit, comment, email, code comment, doc note, ADR, plan) and reads the surrounding text before adding to a file. Drafting rules are fewer and positive; the tell list moved to the check after drafting.
+- The description is quoted and asks agents to load the skill before writing anything a person will read. An unquoted ": " made the frontmatter invalid YAML, and Copilot then skipped the skill without an error.
+- Deliverables never mention the skill, the analyzer, its metrics or scores. In 159 Copilot invocations, 51 listed the skills used and 34 pasted metrics into documents.
+- The slopometer step is one command, `../../tools/slopometer --findings --file <path>`, and runs only for saved drafts over about 150 words. Agents had opened the analyzer source 61 times to learn its output and queried 54 times for JSON keys that do not exist.
+- The Quick Checks, Wall of Shame and Scoring moved to `references/review.md` and apply only to review reports.
+
+### Added
+- `tools/analyze.py --findings` prints at most 10 findings, one per line, without metrics. The README documents the JSON keys.
+- The analyzer flags a sentence-final ", not X" as `Contrast tail` and asks whether the reader might assume X. In 159 Copilot invocations, about 230 such tails appeared and 17 were flagged.
+- `Bold label opener` flags "**Label:**" openers once two or more paragraphs or list items use them.
+- `Repeats sentence N` flags a sentence that matches an earlier one word for word or nearly (word overlap of 0.8 or more, at least 6 words), compared with code and paths included.
+- Requirement lines (EARS "shall" clauses, IDs such as `C1-5:`) get no findings, and headings keep only word-choice findings. On 60 real blueprints, long-sentence findings fell from 811 to 557 and passive-voice findings from 1,244 to 1,047.
+- A paste-in writing contract for subagents that draft text, since they do not load the skill.
+- `references/evidence.md` has a Prevention section: why models pad (length and typicality rewards), why few positive rules beat long ban lists, and why ceilings beat exact lengths.
+- `evals/` runs the skill through GitHub Copilot CLI on 15 writing tasks built from the owner's real corrections. It grades deterministic checks, slopometer metrics and judge-model expectations, and compares versions blind against a reader profile.
 
 ## 2026-10-19
 
