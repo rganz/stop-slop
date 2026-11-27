@@ -694,6 +694,50 @@ def _blank_quote(match) -> str:
     return " " * end.start() + end.group(0) + " " * (len(quoted) - end.end())
 
 
+# For the parser only, inline code, bare URLs and quoted text become one
+# placeholder word instead of spaces, like readcheck does. Blanked, they left
+# sentences without a subject or object: "`Resolver` (plain strings) and
+# `Provider` (one per tenant) change only the database name." The word count
+# and the word lists keep the blanked text. "Tok" fills spans under 7 characters.
+PLACEHOLDERS = ("Codetok", "Tok")
+
+
+def _placeholder(length: int) -> str:
+    word = next((w for w in PLACEHOLDERS if len(w) <= length), "")
+    return word + " " * (length - len(word))
+
+
+def _parse_text(text: str) -> tuple[str, dict[int, str]]:
+    """The text the parser reads, and the original of each placeholder by offset."""
+    originals: dict[int, str] = {}
+
+    def replace(match, keep_end: bool = False) -> str:
+        found = match.group(0)
+        # A quote keeps the period that ends it, as in _blank_quote.
+        end = re.search(r"[.!?]+(?=[\"”]$)", found) if keep_end else None
+        body = end.start() if end else len(found)
+        if body >= len(PLACEHOLDERS[-1]):
+            originals[match.start()] = found
+        if not end:
+            return _placeholder(body)
+        return _placeholder(body) + end.group(0) + " " * (len(found) - end.end())
+
+    text = LINK_TARGET_RE.sub(lambda match: " " * len(match.group(0)), text)
+    for pattern in (INLINE_CODE_RE, BARE_URL_RE):
+        text = pattern.sub(replace, text)
+    text = QUOTED_RE.sub(lambda match: replace(match, keep_end=True), text)
+    return text, originals
+
+
+def _is_placeholder(tok) -> bool:
+    return tok.text in PLACEHOLDERS and tok.idx in tok.doc.user_data.get("originals", {})
+
+
+def _shown_token(tok) -> str:
+    """The token as written: a placeholder shows the code, URL or quote again."""
+    return tok.doc.user_data.get("originals", {}).get(tok.idx, tok.text)
+
+
 def _trimmed_span(text: str, start: int, end: int) -> tuple[int, int] | None:
     """Return the non-space span inside text[start:end]."""
     segment = text[start:end]
@@ -1025,7 +1069,7 @@ def _subject_verb_gaps(tokens: list) -> list[tuple[str, str, int]]:
         low, high = sorted((tok.i, head.i))
         if any(t.text in CLAUSE_BREAKS for t in tokens if low < t.i < high):
             continue
-        gaps.append((tok.text, head.text, distance))
+        gaps.append((_shown_token(tok), _shown_token(head), distance))
     return gaps
 
 
@@ -1076,7 +1120,7 @@ NOUN_STACK_NOUNS = 3
 
 
 def _stack_word(tok) -> bool:
-    return tok.pos_ in ("NOUN", "PROPN") and any(ch.isalpha() for ch in tok.text)
+    return tok.pos_ in ("NOUN", "PROPN") and any(ch.isalpha() for ch in tok.text) and not _is_placeholder(tok)
 
 
 def _common_noun(tok) -> bool:
@@ -1148,6 +1192,7 @@ def _compute_textstat_metrics(text: str, sentence_tokens: list[list]) -> dict:
     word_tokens = [
         tok for tokens in sentence_tokens for tok in tokens
         if not tok.is_punct and not tok.is_space and tok.is_alpha and tok.pos_ != "PROPN"
+        and not _is_placeholder(tok)
     ]
     difficult = sum(1 for tok in word_tokens if textstat.is_difficult_word(tok.text))
     denominator = len(word_tokens)
@@ -1789,7 +1834,9 @@ def analyze_text(text: str) -> dict:
     read_word_count = len(_word_tokenize(read_text))
     sentence_lengths = [len(_word_tokenize(s)) for s in read_sentences]
 
-    spacy_data = _spacy_analyze(masked)
+    parse_text, originals = _parse_text(text)
+    spacy_data = _spacy_analyze(parse_text)
+    spacy_data["doc"].user_data["originals"] = originals
     spacy_lemmas = spacy_data["lemmas"]
     sentence_tokens = _tokens_by_sentence(spacy_data["doc"], sentence_spans)
     # A passive counts only when its head verb sits in the same sentence;

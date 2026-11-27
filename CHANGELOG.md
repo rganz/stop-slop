@@ -3,6 +3,7 @@
 ## 2026-11-27
 
 ### Changed
+- Version 1.4.0-rganz: the parser reads inline code, bare URLs and quoted text as one placeholder word, as abossard's `readcheck` does, instead of as spaces. Blanked, they left sentences without a subject or an object, so "`Resolver` (plain strings) and `Provider` (one per tenant) change only the database name" had no subject for its verb. Findings show the original code. Word count and the word lists still skip the masked text, and noun stacks and difficult words ignore the placeholder.
 - Version 1.3.0-rganz merges abossard's release of 2026-10-24, described in its own section below. `SKILL.md` follows his structure: before, while and after writing, with a shape and ceiling per channel. The rules from the 2026-11-17 section now sit in "While you write" and in the tells of "After you write". The full checklist, with the checks added on 2026-11-17, is in `references/review.md`.
 - `--findings` prints the language warning above the findings. Without it, a German text came back as "No findings." and looked clean.
 - The plugin installs from rganz/stop-slop. It keeps the AI-tell rules and the slopometer, which abossard/stop-slop dropped in 2.0.0. It holds the changes of the 2026-11-17 section below.

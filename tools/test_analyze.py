@@ -564,6 +564,17 @@ class TestSubjectVerbDistance:
             for i in _issues_of(result)
         )
 
+    def test_inline_code_subject_parsed_and_shown(self, analyze_module):
+        """Inline code is one placeholder word for the parser, so it can be a subject."""
+        result = analyze_module.analyze_text(
+            "`PooledTenantConnectionStringResolver` (plain connection strings) and "
+            "`PooledTenantNpgsqlDataSourceProvider` (one cached data source per tenant) "
+            "change only the database name."
+        )
+        issues = [i for i in _issues_of(result) if i.startswith("Subject far from verb")]
+        assert issues and '"`PooledTenantConnectionStringResolver`"' in issues[0]
+        assert result["word_count"] == 15
+
     def test_ten_words_apart_flagged(self, analyze_module):
         """Distance counts like "10 words apart", as readcheck and the quick check do."""
         result = analyze_module.analyze_text(
