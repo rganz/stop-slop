@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-27
+
+### Changed
+- The plugin is version 1.1.0-rganz and installs from rganz/stop-slop. It keeps the AI-tell rules and the slopometer, which abossard/stop-slop dropped in 2.0.0. It holds the changes of the 2026-11-17 section below.
+
 ## 2026-11-17
 
 ### Added

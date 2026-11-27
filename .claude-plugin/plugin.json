@@ -1,13 +1,13 @@
 {
   "name": "stop-slop",
   "description": "Remove AI writing patterns from prose. Catches banned phrases, structural clichés, rhythm issues, and AI tells.",
-  "version": "1.0.9-abossard",
+  "version": "1.1.0-rganz",
   "author": {
-    "name": "Hardik Pandya (forked by abossard)",
+    "name": "Hardik Pandya (forked by abossard, then rganz)",
     "url": "https://hvpandya.com"
   },
-  "homepage": "https://github.com/abossard/stop-slop",
-  "repository": "https://github.com/abossard/stop-slop",
+  "homepage": "https://github.com/rganz/stop-slop",
+  "repository": "https://github.com/rganz/stop-slop",
   "license": "MIT",
   "keywords": [
     "writing",

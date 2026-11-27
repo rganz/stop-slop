@@ -5,7 +5,7 @@
 ### GitHub Copilot CLI
 
 ```bash
-copilot plugin install abossard/stop-slop
+copilot plugin install rganz/stop-slop
 ```
 
 Then ask: `/stop-slop Review README.md. Keep the facts; cut filler and repetition.`
@@ -13,7 +13,7 @@ Then ask: `/stop-slop Review README.md. Keep the facts; cut filler and repetitio
 ### Claude Code
 
 ```bash
-claude plugin marketplace add abossard/stop-slop
+claude plugin marketplace add rganz/stop-slop
 claude plugin install stop-slop@stop-slop
 ```
 
@@ -64,7 +64,7 @@ Source-aware judgments, such as whether prose duplicates code or invents rationa
 
 ### Fork and license
 
-Fork of [Hardik Pandya's stop-slop](https://github.com/hvpandya/stop-slop), maintained here by abossard.
+Fork of [Hardik Pandya's stop-slop](https://github.com/hvpandya/stop-slop), maintained by abossard and, since version 1.1.0, by rganz.
 This fork adds plugin packaging, a Python prose analyzer, research citations, and technical-writing and visual guidance.
 [MIT license](LICENSE).
 
