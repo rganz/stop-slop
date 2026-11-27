@@ -2,6 +2,9 @@
 
 ## 2026-11-27
 
+### Added
+- Version 1.5.0-rganz: `tools/analyze.py` flags `Clause without "that"`, an object relative clause with a noun subject and no "that": "behaviour the old code never reached". A pronoun subject ("the file you sent") and adverbial heads ("the way it works") stay unflagged. The check is ported from abossard/stop-slop's `readcheck`, after Clark, Martin & Mahowald 2026. On 75 English docs and 10 ADRs it found 68 clauses, and all but one were real. `references/structures.md` gives the rule, and `SKILL.md` and `references/review.md` point to it. The skill's own text now keeps its "that" in nine places.
+
 ### Changed
 - Version 1.4.0-rganz: the parser reads inline code, bare URLs and quoted text as one placeholder word, as abossard's `readcheck` does, instead of as spaces. Blanked, they left sentences without a subject or an object, so "`Resolver` (plain strings) and `Provider` (one per tenant) change only the database name" had no subject for its verb. Findings show the original code. Word count and the word lists still skip the masked text, and noun stacks and difficult words ignore the placeholder.
 - Version 1.3.0-rganz merges abossard's release of 2026-10-24, described in its own section below. `SKILL.md` follows his structure: before, while and after writing, with a shape and ceiling per channel. The rules from the 2026-11-17 section now sit in "While you write" and in the tells of "After you write". The full checklist, with the checks added on 2026-11-17, is in `references/review.md`.

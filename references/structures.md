@@ -148,6 +148,15 @@ Three or more nouns in a row, where the first ones modify the last: "context iso
 
 `tools/analyze.py` reports `noun_stack_count` and the phrases in `noun_stacks`, without a finding, because about half of the stacks in technical prose are established terms. It skips headings and stacks without a verb in the sentence, where the parser most likely read a verb as a noun ("Track tenant deployments"). Some verbs still slip through ("the dev server defeats"). Compare the count between drafts of the same text, and rewrite the stacks that a reader outside the project wouldn't know. The check is ported from abossard/stop-slop's `readcheck`.
 
+
+### Clauses Without "That"
+
+A relative clause with its own subject and no "that" or "which": "behaviour the old code never reached", "the tables ESS needs". The reader meets two nouns in a row and has to work out that the second one starts a new clause. Clark, Martin & Mahowald 2026 ([arXiv:2610.29162](https://arxiv.org/abs/2610.29162)) found that frontier models drop this "that" more often than paraphrases of their own text do. Object relative clauses are harder to read than subject relative clauses (Staub 2010), and speakers add an optional "that" where the next words are hard to predict (Levy & Jaeger 2007).
+
+**Rule:** add "that" when the clause has a noun as its subject: "behaviour that the old code never reached", "the tables that ESS needs". With a pronoun, the short form is frequent and reads fine: "the file you sent". Adverbial clauses stay too: "the way it works", "the day we met".
+
+`tools/analyze.py` flags these as `Clause without "that"`. The check is ported from abossard/stop-slop's `readcheck`.
+
 ## Sycophantic Openers
 
 Agreement before content. A measured artifact of preference tuning: reward models favour responses that match the user's stated view ([arXiv:2310.13548](https://arxiv.org/abs/2310.13548)).

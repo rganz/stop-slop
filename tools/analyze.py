@@ -1168,6 +1168,43 @@ def _noun_stacks(tokens: list) -> list[str]:
     return stacks
 
 
+RELATIVIZER_TAGS = {"WDT", "WP"}
+FINITE_TAGS = {"VBD", "VBP", "VBZ", "MD"}
+# "the way it works" and "the day we met" drop "that" without an object gap.
+ADVERBIAL_HEADS = {"way", "time", "reason", "moment", "day", "place", "year", "minute", "second", "point"}
+
+
+def _clauses_without_that(tokens: list) -> list[tuple[str, str]]:
+    """(head noun, phrase) for object relative clauses with a noun subject and no "that".
+
+    Ported from abossard/stop-slop's readcheck (MIT), after Clark, Martin &
+    Mahowald 2026: frontier models drop the optional "that" more often than
+    paraphrases of their own text, and object relatives are harder to read
+    than subject relatives. With a pronoun subject the short form is frequent
+    and easy ("the file you sent"), so only a noun subject counts:
+    "behaviour the old code never reached".
+    """
+    in_sentence = {tok.i for tok in tokens}
+    found = []
+    for verb in tokens:
+        head = verb.head
+        if verb.dep_ != "relcl" or verb.pos_ not in ("VERB", "AUX") or head.i > verb.i or head.i not in in_sentence:
+            continue
+        clause = [tok for tok in verb.subtree if head.i < tok.i < verb.i]
+        subject = next((c for c in verb.children if c.dep_ == "nsubj" and head.i < c.i < verb.i), None)
+        if subject is None or subject.pos_ == "PRON" or any(tok.tag_ in ("WP$", "WRB") for tok in clause):
+            continue
+        if any(tok.tag_ in RELATIVIZER_TAGS or (tok.lower_ == "that" and tok.dep_ != "det") for tok in clause):
+            continue
+        finite = verb.tag_ in FINITE_TAGS or any(c.dep_ == "aux" for c in verb.children)
+        if not finite or subject.left_edge.i != head.i + 1 or head.lemma_.lower() in ADVERBIAL_HEADS:
+            continue
+        doc = verb.doc
+        phrase = " ".join(_shown_token(t) for t in doc[head.i:verb.i + 1] if not t.is_space)
+        found.append((_shown_token(head), phrase))
+    return found
+
+
 def _trailing_ing_clause(tokens: list) -> str | None:
     """Return the start of a comma-led -ing clause that runs to the sentence end."""
     words = [t for t in tokens if not t.is_punct and not t.is_space]
@@ -1551,6 +1588,9 @@ def _generate_findings(
         length = sentence_lengths[idx] if sentence_lengths else len(sent_words)
         if length > LONG_SENTENCE_WORDS:
             issues.append(f"Long sentence ({length} words)")
+
+        for head, phrase in _clauses_without_that(tokens):
+            issues.append(f'Clause without "that": "{phrase}": add "that" after "{head}"')
 
         deferred_plain = []
         for found, plain, key in _plain_swap_hits(sent, tokens):

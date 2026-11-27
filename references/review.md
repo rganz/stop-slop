@@ -39,6 +39,7 @@ Review with these checks after the ones in [SKILL.md](../skills/stop-slop/SKILL.
 - "Three X, each closed/covered/measured"? Drop the count and the grade, keep the list.
 - Most lists have exactly three items? Keep the real items, whatever their count.
 - Zombie nouns ("the configuration of")? Use the verb.
+- Clause without "that" after a noun subject ("the tables ESS needs")? Add "that". See [Clauses Without "That"](structures.md#clauses-without-that).
 - Three nouns in a row ("context isolation demand")? Say how they relate with "of", "for" or a clause. See [Noun Stacks](structures.md#noun-stacks).
 - Dramatic verb ("unveiled," "forged a partnership," "serves as")? Use the plain one.
 - Trailing ", ensuring X"? Cut it or make it a sentence.

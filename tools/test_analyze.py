@@ -1618,6 +1618,33 @@ class TestNounStacks:
         assert "Noun stacks:         1 (community service honor cord)" in output
 
 
+class TestClausesWithoutThat:
+    """Object relative clauses with a noun subject and no "that" are flagged."""
+
+    @pytest.mark.parametrize("text,phrase,head", [
+        ("The others check behaviour the old code never reached.",
+         "behaviour the old code never reached", "behaviour"),
+        ("This is the path Cashout took.",
+         "path Cashout took", "path"),
+    ])
+    def test_flagged(self, analyze_module, text, phrase, head):
+        issues = _issues_of(analyze_module.analyze_text(text))
+        assert f'Clause without "that": "{phrase}": add "that" after "{head}"' in issues
+
+    @pytest.mark.parametrize("text", [
+        "The others check behaviour that the old code never reached.",
+        "Please open the file you sent yesterday.",
+        "I like the way it works.",
+        "The service which the team built crashed.",
+    ], ids=["with-that", "pronoun-subject", "adverbial-head", "which"])
+    def test_controls_not_flagged(self, analyze_module, text):
+        assert not any(i.startswith("Clause without") for i in _issues_of(analyze_module.analyze_text(text)))
+
+    def test_inline_code_shown_in_phrase(self, analyze_module):
+        issues = _issues_of(analyze_module.analyze_text("It fixes the bug the `retry_loop` helper caused."))
+        assert 'Clause without "that": "bug the `retry_loop` helper caused": add "that" after "bug"' in issues
+
+
 class TestDecisiveness:
     """C11 — "decisive" importance-inflation frames, without flagging the
     ordinary military, sports and character senses of the adjective."""

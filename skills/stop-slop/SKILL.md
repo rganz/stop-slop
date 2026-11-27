@@ -1,17 +1,17 @@
 ---
 name: stop-slop
-description: "Write prose that gives the reader the facts without filler, invented claims or AI tells, and review existing text for the same. Use before writing anything a person will read, even short text: PR descriptions, commit messages, issue and review comments, emails, status updates, READMEs, docs, ADRs, plans, code comments and chat explanations. Also use when asked to review, shorten, clean up or de-slop text, a diagram or a table."
+description: "Write prose that gives the reader the facts without filler, invented claims or AI tells, and review existing text for the same. Use before writing anything that a person will read, even short text: PR descriptions, commit messages, issue and review comments, emails, status updates, READMEs, docs, ADRs, plans, code comments and chat explanations. Also use when asked to review, shorten, clean up or de-slop text, a diagram or a table."
 when_to_use: "Before drafting text for a reader, and when asked to review, shorten or clean up prose, a diagram or a table."
 ---
 
 # Stop Slop
 
-Slop is text the reader has to dig through: more words than facts, claims nobody checked, phrasing from a template. Preference tuning rewarded length, formatting and familiar phrases, so models drift toward it by default. Readers judge slop mostly by relevance and density, so most of the fix happens before the first sentence.
+Slop is text that the reader has to dig through: more words than facts, claims nobody checked, phrasing from a template. Preference tuning rewarded length, formatting and familiar phrases, so models drift toward it by default. Readers judge slop mostly by relevance and density, so most of the fix happens before the first sentence.
 
 ## Before you write
 
 1. Take the request's size literally. "A one-line note" is one line. "Only a title and links" is a title and links. "Just as a comment" is a comment, not a report. A size or form the user names is the ceiling, and the short version still carries the consequence: what breaks, what the reader does.
-2. Note what the reader needs: the answer, the change, the decision, the action. Leave out what they can see elsewhere (the diff, the code, the UI, a linked issue) and what stays unchanged. Cut words, not courtesy or a step the reader cannot infer: an email keeps its thanks. If the user says what matters most, put that first.
+2. Note what the reader needs: the answer, the change, the decision, the action. Leave out what they can see elsewhere (the diff, the code, the UI, a linked issue) and what stays unchanged. Cut words, not courtesy or a step that the reader cannot infer: an email keeps its thanks. If the user says what matters most, put that first.
 3. Pick the shape for the channel from the table below. Set a ceiling: one sentence or bullet per fact the reader needs.
 4. When you add to an existing file, read the text around the insertion point first. Match the length and style of its comments, sections and wording, and reuse its text instead of writing a new framing paragraph.
 
@@ -34,7 +34,7 @@ Tables are for comparing several items on several attributes. Headings are for d
 ## While you write
 
 - Lead with the point. The first sentence carries the answer, the change or the consequence.
-- Use the reader's words: UI labels, product names, the terms in the request. Replace internal codenames, variable names and phase IDs the reader does not use. If they would ask "what do you mean by X?", rewrite X. Explain a cause at the depth the reader acts on, and leave internal mechanics out unless they asked.
+- Use the reader's words: UI labels, product names, the terms in the request. Replace internal codenames, variable names and phase IDs that the reader does not use. If they would ask "what do you mean by X?", rewrite X. Explain a cause at the depth that the reader acts on, and leave internal mechanics out unless they asked.
 - The request tells you what to say, not how to phrase it. Its reader never saw the request, so write the point in plain words instead of copying its framing ("not just X, but Y") or its shorthand.
 - Claim only what you checked, and show it with a number, a name, a file or a result. Frame an unchecked cause as a hypothesis once. Do not invent motivation, agreement, history or success ("for good reason", "as agreed", "all tools are operational"). Credit a claim to a named source, not to "studies" or "experts", and give a trend its number.
 - Name who acts. Software counts as an actor. Use the passive only when the thing acted on is the topic.
@@ -43,7 +43,8 @@ Tables are for comparing several items on several attributes. Headings are for d
 - When you write as the user (their comment, email or issue), keep their sentences and their reasons. Fix typos. Add no arguments, risks or summary they did not give.
 - Keep sentences under about 25 words. Split a sentence chained with semicolons, and put parallel items (follow-ups, options, steps) in a list. Let each paragraph's length follow its content, and keep the real number of list items instead of three by habit.
 - Put at most two nouns in a row. Say how the others relate with "of", "for" or a clause: "the demand for isolated contexts", not "context isolation demand". See [noun stacks](../../references/structures.md#noun-stacks).
-- State the point and make it concrete with something the reader can see. Contrast it with X only when the reader believes X. "Not just X", "beyond X" and "rather than X" are the same move.
+- Keep "that" before a clause with a noun as its subject: "behaviour that the old code never reached", not "behaviour the old code never reached". With a pronoun, the short form reads fine: "the file you sent". See [clauses without "that"](../../references/structures.md#clauses-without-that).
+- State the point and make it concrete with something that the reader can see. Contrast it with X only when the reader believes X. "Not just X", "beyond X" and "rather than X" are the same move.
 - Write plain sentences with the short common word ([plain words](../../references/phrases.md#plain-words)). Restructure instead of joining clauses with an em dash. A spaced en dash or "--" in its place reads the same. Use straight quotes where the format does.
 - Let content choose the format: numbered steps for sequences, a table for comparisons, prose for reasoning. Short text gets no bold labels, emoji or headings. See [visuals](../../references/visuals.md).
 
