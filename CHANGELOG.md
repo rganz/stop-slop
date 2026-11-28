@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-11-29
+
+### Added
+- Version 1.7.0-rganz makes "Reviewing existing text" in `SKILL.md` three steps: edit, compare the edit with the original one fact at a time, and report. The edit leaves quotations, names, identifiers and the text's title as written. It keeps a tell word that carries a fact, and a contrast whose negative half is a fact. It also keeps wording that the editor cannot resolve, such as a relative date or a number without a unit. Facts that a bracket or a semicolon only sets side by side stay as they are. The report says how many facts the editor compared, which ones it restored and where unclear wording stayed. `references/review.md` and the Technical-Register Slop section of `references/phrases.md` point to the section.
+- The steps come from a comparison with humanizer 4.0.0. One agent per skill edited ten agent-written backlog tickets (3,774 words), and a blind judge compared each pair. The judge preferred this skill's edit in all ten and scored its fidelity 4.5 of 5, against 5.0 for humanizer. A rerun with the new steps made one of the slips below, the bracket. A second judge scored its fidelity 4.8 against 4.9 and preferred it in all ten, and the migration note still came last in every ticket. The slips of the first run:
+  - a unit added to a bare number
+  - "tonight" turned into "the same night"
+  - a semicolon turned into "because"
+  - a bracket of three items turned into "measured on" a date
+  - "deliberately" cut where it meant "on purpose"
+  - three titles changed
+  - an identifier capitalised at the start of a sentence
+- That rerun wrote "and not" 12 times where the originals have "rather than" or ", not". The first run did so 5 times. The editor kept the negative half as a fact and swapped the connector. The sentence on contrasts and the wording on brackets came after that rerun. A third run on three of the tickets wrote "and not" 0 times, kept 7 of 8 "rather than" and left the bracket as written.
+- Eval case `review-ticket-keep-wording`: a synthetic ticket with the same traps. Its checks fail on a changed title and a capitalised identifier. They also fail on a unit on a bare number, a date for "tonight" and a cause added to a note. Nobody has run the case yet.
+
 ## 2026-11-27
 
 ### Changed

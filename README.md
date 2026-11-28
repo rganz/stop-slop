@@ -71,7 +71,7 @@ Source-aware judgments, such as whether prose duplicates code or invents rationa
 
 ### Evals
 
-[evals/](evals/README.md) runs the skill through GitHub Copilot CLI on 15 writing tasks taken from real corrections, grades the results and compares skill versions blind.
+[evals/](evals/README.md) runs the skill through GitHub Copilot CLI on 16 writing tasks, 15 taken from real corrections and one from a blind comparison of two skills, grades the results and compares skill versions blind.
 
 ### Fork and license
 

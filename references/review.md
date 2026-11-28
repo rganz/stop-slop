@@ -1,6 +1,6 @@
 # Review
 
-Use this file when the user asks for a review of existing text, a report or a score, not only a rewrite. Keep every fact when you edit.
+Use this file when the user asks for a review of existing text, a report or a score, not only a rewrite. When you edit, the steps under [Reviewing existing text](../skills/stop-slop/SKILL.md#reviewing-existing-text) come first. A word that a check below would delete stays when it carries a fact. Quotations, names, identifiers and the title stay as written.
 
 ## Checklist
 

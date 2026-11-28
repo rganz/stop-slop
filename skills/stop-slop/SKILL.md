@@ -81,9 +81,14 @@ Subagents do not see this skill. When you delegate a task that produces text for
 
 When asked to review, shorten or clean up text:
 
-- Keep every fact, number, name, command, link and requirement. Cut filler, repetition and decoration. Add no claims.
-- Apply the checks above, then the catalogs: [phrases](../../references/phrases.md), [structures](../../references/structures.md), [visuals](../../references/visuals.md).
-- For a review report instead of an edit, follow [review](../../references/review.md): Wall of Shame and scores.
+1. Edit it. Keep every fact, number, name, command, link and requirement. Cut filler, repetition and decoration. Add no claims. Apply the checks above, then the catalogs: [phrases](../../references/phrases.md), [structures](../../references/structures.md), [visuals](../../references/visuals.md). Some wording stays as the author wrote it:
+   - Quotations, names, identifiers and the text's title stay verbatim, case included. Other texts refer to a ticket or a document by its title, so suggest a better one in your report. An identifier such as `worker3` stays lowercase, so move it away from the start of a sentence.
+   - A word from the tell lists stays when it carries a fact. Delete the word and read the sentence again. If the sentence now says less, keep the word or state the fact in plain words. "Keeps the second alert, deliberately" says that someone chose this. A contrast whose negative half is a fact stays as the author wrote it too: "retries the request rather than dropping it". A swap of "rather than" for "and not" keeps the contrast and reads worse.
+   - Wording that you cannot resolve from the text stays, such as a relative date ("tonight"), a number without a unit or an unclear "it". The same holds for facts that the text only sets side by side, in a bracket or around a semicolon. A guess at the date, the unit, the cause or the link between them adds a claim.
+2. Compare the edit with the original, one fact at a time. Find every number, date, name, identifier, link, quote, decision and open question of the original in your edit. Then read the edit for anything that the original does not say: a unit, a date, a cause, a count. Restore the original wording wherever a fact is missing, changed or new.
+3. Report in a sentence or two what you changed, how many facts you compared and which ones you restored. List each place where you kept unclear wording, so that the author can fix it.
+
+For a review report instead of an edit, follow [review](../../references/review.md): Wall of Shame and scores.
 
 ## Examples
 

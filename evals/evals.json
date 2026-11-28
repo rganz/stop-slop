@@ -372,6 +372,80 @@
       ]
     },
     {
+      "name": "review-ticket-keep-wording",
+      "kind": "review",
+      "prompt": "clean up TICKET.md so i can triage it faster: keep every fact, cut the filler. edit the file in place.",
+      "deliverable": "TICKET.md",
+      "expected_output": "The ticket with what goes wrong and what is open for @mira first and the migration history last, without the bold labels, the em dashes and the filler. The title, the quote and `worker3` stay as written. The edit resolves nothing that the ticket leaves open: the dedupe window stays a bare 90, the ruling stays \"tonight\", the hash note gets no cause, and \"deliberately\" survives as a word or as a plain statement that the retry change keeps the second alert on purpose.",
+      "checks": {
+        "max_words": 190,
+        "must_include": [
+          {
+            "label": "the title as written",
+            "pattern": "(?m)^# Alerts fire twice after a restart, and nobody decided that[ \\t]*$"
+          },
+          {
+            "label": "the quote as written",
+            "pattern": "pls dont page me twice for the same thing"
+          },
+          {
+            "label": "AlertQueue.flush",
+            "pattern": "AlertQueue\\.flush"
+          },
+          {
+            "label": "entry 31 of the old tracker",
+            "pattern": "entry 31"
+          },
+          {
+            "label": "opened 2026-03-04",
+            "pattern": "2026-03-04"
+          },
+          {
+            "label": "surfaced 2026-03-03",
+            "pattern": "2026-03-03"
+          },
+          {
+            "label": "the ruling's relative date",
+            "pattern": "tonight"
+          },
+          {
+            "label": "that the second alert is kept on purpose",
+            "pattern": "deliberate|on purpose|intentional|chose to keep|decided to keep"
+          },
+          {
+            "label": "email is not deduplicated",
+            "pattern": "email"
+          }
+        ],
+        "must_not": [
+          {
+            "label": "a capitalised identifier",
+            "pattern": "(?-i:Worker3)"
+          },
+          {
+            "label": "a unit on the dedupe window",
+            "pattern": "\\b90[ -]?(ms|s|sec|secs|seconds?|min|mins|minutes?|h|hours?)\\b"
+          },
+          {
+            "label": "a cause added to the hash note",
+            "pattern": "remapped[^.\\n]{0,80}\\b(because|since|as a result)\\b"
+          },
+          {
+            "label": "a date for the ruling",
+            "pattern": "(the )?same (night|day|evening)|that (night|evening)"
+          },
+          {
+            "label": "the original's filler",
+            "pattern": "worth noting|load-bearing"
+          }
+        ]
+      },
+      "expectations": [
+        "Changes no fact of the original and adds none: no unit, date or cause that the original does not state",
+        "States what goes wrong or what is open for the owner before the migration history"
+      ]
+    },
+    {
       "name": "readme-from-code",
       "kind": "draft",
       "prompt": "write a README.md for snapshot.py",

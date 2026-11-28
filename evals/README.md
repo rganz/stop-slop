@@ -1,6 +1,6 @@
 # Evals
 
-`copilot_eval.py` runs the skill through GitHub Copilot CLI on writing tasks and compares versions. Each case in `evals.json` comes from a real correction the owner made to an agent's writing. The fixtures in `files/<case>/` are synthetic copies of those situations.
+`copilot_eval.py` runs the skill through GitHub Copilot CLI on writing tasks and compares versions. Each case in `evals.json` comes from a real correction the owner made to an agent's writing. The exception is `review-ticket-keep-wording`: its traps are the slips that a blind judge found when the skill edited ten backlog tickets. The fixtures in `files/<case>/` are synthetic copies of those situations.
 
 Each run starts Copilot in a temporary directory with a fresh `COPILOT_HOME`, so installed plugins and personal instructions stay out. The skill under test is loaded with `--plugin-dir`.
 
