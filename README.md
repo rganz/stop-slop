@@ -20,6 +20,7 @@ claude plugin install stop-slop@stop-slop
 Then ask: `/stop-slop:stop-slop Review README.md. Keep the facts; cut filler and repetition.`
 
 For other agents, load [the skill](skills/stop-slop/SKILL.md) and keep its linked references accessible.
+For Hermes, the root [`plugin.json`](plugin.json) is the plugin manifest.
 Agents load it before they write text for a person, such as a PR description, comment, email, doc or explanation, and when you ask for a review.
 
 ## Why use it
@@ -29,6 +30,10 @@ Readers judge slop mostly by missing or irrelevant information, not by word choi
 The author takes the requested size literally, notes what the reader needs, picks the shape for the channel and sets a ceiling.
 While drafting, the author names who acts, states consequences, claims only what was checked and keeps each fact once.
 Phrase lists and the analyzer check the draft afterwards.
+
+An edit of existing text keeps quotations, names, identifiers and the title as written, and a word or contrast that carries a fact.
+The editor leaves wording that it cannot resolve, such as a relative date or a number without a unit, and lists it in the report.
+Then it compares the edit with the original, one fact at a time: see [Reviewing existing text](skills/stop-slop/SKILL.md#reviewing-existing-text).
 
 Technical explanations should preserve why a choice exists. Link to code for recoverable details; keep necessary contracts and exceptions.
 Tables and diagrams should clarify comparisons or relationships. Decorative visuals and repeated explanations make the reader do more work.
@@ -71,11 +76,12 @@ Source-aware judgments, such as whether prose duplicates code or invents rationa
 
 ### Evals
 
-[evals/](evals/README.md) runs the skill through GitHub Copilot CLI on 16 writing tasks, 15 taken from real corrections and one from a blind comparison of two skills, grades the results and compares skill versions blind.
+[evals/](evals/README.md) runs the skill through GitHub Copilot CLI on 16 writing tasks, grades the results and compares skill versions blind.
+15 tasks come from real corrections and one from a blind comparison with another skill.
 
 ### Fork and license
 
-Fork of [Hardik Pandya's stop-slop](https://github.com/hvpandya/stop-slop), maintained by abossard and, since version 1.1.0, by rganz.
+Fork of [Hardik Pandya's stop-slop](https://github.com/hardikpandya/stop-slop), maintained by abossard and, since version 1.1.0, by rganz.
 This fork adds plugin packaging, a Python prose analyzer, research citations, and technical-writing and visual guidance.
 [MIT license](LICENSE).
 
