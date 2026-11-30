@@ -548,6 +548,46 @@ CUTOFF_DISCLAIMER_RE = re.compile(
     r"while\s+specific\s+details\s+are\s+(?:limited|scarce))\b"
 )
 
+# Notability told through media coverage or an online presence instead of
+# what happened. Wikipedia's Signs of AI writing lists both under undue
+# emphasis on notability, and online presence as its own tell since
+# November 2026. Matched on a _phrase_form.
+_COVERAGE_ADJ = (
+    r"(?:(?:significant|widespread|extensive|considerable|wide|broad|national|"
+    r"international|regional|independent|media|mainstream|positive|critical)\s+)*"
+)
+MEDIA_COVERAGE_RES = [
+    re.compile(
+        r"\b(?:has|have|had)\s+been\s+(?:featured|covered|profiled|highlighted|reported)\s+"
+        r"(?:in|by)\s+(?:(?:various|numerous|several|multiple|many|major|leading|national|"
+        r"international|regional|prominent|mainstream|independent)\s+)+"
+        r"(?:media|outlets|publications|news\s+outlets|press|newspapers)\b"
+    ),
+    re.compile(
+        r"\b(?:received|receives|garnered|garners|attracted|attracts|drew|gained)\s+"
+        + _COVERAGE_ADJ + r"(?:media\s+)?(?:coverage|attention|press)\b"
+    ),
+    re.compile(r"\b(?:independent|regional|national|international)\s+media\s+coverage\b"),
+    re.compile(r"\bfeatured\s+in\s+(?:outlets|publications|media|newspapers)\s+such\s+as\b"),
+]
+ONLINE_PRESENCE_RE = re.compile(
+    r"\b(?:(?:an?\s+)?(?:active|strong|robust|significant|growing|vibrant|large|"
+    r"notable|prominent)\s+(?:online|digital|social\s+media|web)\s+presence|"
+    r"social\s+media\s+presence)\b"
+)
+
+# Citation and wrapper debris that chatbots leave in pasted text. The list
+# follows Wikipedia's Signs of AI writing/Markup and the provider table in
+# LOGIN's vermenschlichen pattern catalog. Matched on the sentence as written,
+# because the debris sits in URLs and brackets that _phrase_form masks.
+CHAT_ARTIFACT_RE = re.compile(
+    r"utm_source=(?:chatgpt\.com|openai|copilot\.com)|referrer=grok\.com|"
+    r"\boaicite\b|\boai_citation\b|:contentReference\b|\battributableIndex\b|"
+    r"\bturn\d+(?:search|news|view)\d+\b|\bgrok_render_citation_card\b|"
+    r"\[cite:\s*\d+(?:,\s*\d+)*\]|\[span_\d+\]|【\d+†[^】]*】|"
+    r"\[(?:web|attached_file):\d+\]|:::writing\{"
+)
+
 EM_DASH = "\u2014"
 # An en dash or a double hyphen with a space on each side stands in for an
 # em dash. An unspaced en dash marks a range ("2020\u20132024") and stays out.
@@ -1839,6 +1879,21 @@ def _generate_findings(
         if found:
             hit = " ".join(found.group(0).split())
             issues.append(f'Cutoff disclaimer: "{hit}": check the source or cut it')
+        found = CHAT_ARTIFACT_RE.search(INLINE_CODE_RE.sub(" ", shown[idx]))
+        if found:
+            issues.append(f'Chatbot artifact: "{found.group(0)}": remove it')
+
+        # Notability told through coverage or an online presence
+        for pattern in MEDIA_COVERAGE_RES:
+            found = pattern.search(phrase_form)
+            if found:
+                hit = " ".join(found.group(0).split())
+                issues.append(f'Media-coverage claim: "{hit}": say what happened, and cite the coverage')
+                break
+        found = ONLINE_PRESENCE_RE.search(phrase_form)
+        if found:
+            hit = " ".join(found.group(0).split())
+            issues.append(f'Online-presence claim: "{hit}": cut it, or link the account')
 
         # Plain swaps with a common technical sense, only next to another issue
         if issues:

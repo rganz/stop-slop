@@ -1369,6 +1369,66 @@ class TestDiscussionClaims:
         assert not any(i.startswith("Wider-whole claim") for i in _issues_of(result))
 
 
+class TestNotabilityClaims:
+    """Notability told through media coverage or an online presence."""
+
+    @pytest.mark.parametrize("sentence", [
+        "The band has been featured in various national publications.",
+        "The startup received widespread media attention.",
+        "The museum garnered significant coverage.",
+        "It drew international media coverage.",
+        "The chef was featured in outlets such as Vogue.",
+    ])
+    def test_media_coverage_flagged(self, analyze_module, sentence):
+        result = analyze_module.analyze_text(sentence)
+        assert any(i.startswith("Media-coverage claim") for i in _issues_of(result)), (
+            f"not flagged: {sentence!r}"
+        )
+
+    @pytest.mark.parametrize("sentence", [
+        "The release got attention from two reviewers.",
+        "We need more attention on the flaky test.",
+        "The patch received a review from Anna.",
+    ])
+    def test_plain_attention_not_flagged(self, analyze_module, sentence):
+        result = analyze_module.analyze_text(sentence)
+        assert not any(i.startswith("Media-coverage claim") for i in _issues_of(result)), (
+            f"false positive on: {sentence!r}"
+        )
+
+    @pytest.mark.parametrize("sentence", [
+        "The author maintains an active social media presence.",
+        "The company has a strong digital presence.",
+    ])
+    def test_online_presence_flagged(self, analyze_module, sentence):
+        result = analyze_module.analyze_text(sentence)
+        assert any(i.startswith("Online-presence claim") for i in _issues_of(result))
+
+    def test_web_presence_team_not_flagged(self, analyze_module):
+        result = analyze_module.analyze_text("Our web presence team owns the site.")
+        assert not any(i.startswith("Online-presence claim") for i in _issues_of(result))
+
+
+class TestChatArtifacts:
+    """Citation and wrapper debris that chatbots leave in pasted text."""
+
+    @pytest.mark.parametrize("text, artifact", [
+        ("See [the article](https://example.com/x?utm_source=chatgpt.com) for details.", "utm_source=chatgpt.com"),
+        ("The town has 4000 inhabitants.:contentReference[oaicite:0]{index=0}", ":contentReference"),
+        ("Founded in 1990 [cite: 1].", "[cite: 1]"),
+        ("The bridge opened in 1932 【85†L261-269】.", "【85†L261-269】"),
+        ("Revenue rose [web:1].", "[web:1]"),
+        (':::writing{variant="standard" id="12"}', ":::writing{"),
+    ])
+    def test_artifact_flagged(self, analyze_module, text, artifact):
+        result = analyze_module.analyze_text(text)
+        assert f'Chatbot artifact: "{artifact}": remove it' in _issues_of(result)
+
+    def test_artifact_in_inline_code_not_flagged(self, analyze_module):
+        result = analyze_module.analyze_text("The `oaicite` marker comes from ChatGPT.")
+        assert not any(i.startswith("Chatbot artifact") for i in _issues_of(result))
+
+
 class TestRecapFrames:
     """Closing recaps and opening previews that restate instead of adding."""
 

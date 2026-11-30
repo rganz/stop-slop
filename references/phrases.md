@@ -210,7 +210,7 @@ A claim credited to "studies," "experts" or "research" sounds checked, but it gi
 
 ## Discussion Claims
 
-A sentence that says a topic shaped conversations, sparked debate or raised questions, without saying who discussed what. Wikipedia's Signs of AI writing lists these under [WP:ITSHAPESDISCUSSIONS](https://en.wikipedia.org/wiki/WP:ITSHAPESDISCUSSIONS), often paired with a rule of three ("started discussions about X, Y, and Z"). "Forms part of the wider ..." does the same for a fact: it ties it to a larger whole without saying how.
+A sentence that says a topic "shaped conversations", "sparked debate" or "raised questions", without saying who discussed what. Wikipedia's Signs of AI writing lists these under [WP:ITSHAPESDISCUSSIONS](https://en.wikipedia.org/wiki/WP:ITSHAPESDISCUSSIONS), often paired with a rule of three ("started discussions about X, Y, and Z"). "Forms part of the wider ..." does the same for a fact: it ties it to a larger whole without saying how.
 
 | Pattern | Fix |
 |---------|-----|
@@ -220,6 +220,18 @@ A sentence that says a topic shaped conversations, sparked debate or raised ques
 | "forms part of the wider ..." | Say how it connects, or cut it |
 
 `tools/analyze.py` flags these as `Discussion claim` and `Wider-whole claim`. A citation in the sentence exempts a discussion claim.
+
+## Notability Claims
+
+A sentence that proves a subject matters by pointing at its coverage or its accounts, instead of saying what it did. Wikipedia's Signs of AI writing lists these under [undue emphasis on notability, attribution, and media coverage](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing#Undue_emphasis_on_notability,_attribution,_and_media_coverage). The page dates them to text from mid-2025 to mid-2026 and lists online presence as a tell of its own.
+
+| Pattern | Fix |
+|---------|-----|
+| "has been featured in various national publications" / "featured in outlets such as" | Say what happened, and cite the coverage as a source |
+| "received widespread media attention" / "garnered significant coverage" | Say what the coverage reported, or cut it |
+| "maintains an active social media presence" / "a strong digital presence" | Cut it, or link the account |
+
+`tools/analyze.py` flags these as `Media-coverage claim` and `Online-presence claim`.
 
 ## Chat Leftovers
 
@@ -232,6 +244,20 @@ Phrases from a chat window that end up in a document. Wikipedia's Signs of AI wr
 | "While specific details are limited" | Say which detail is missing, or leave the gap out |
 
 `tools/analyze.py` flags `Chatbot sign-off` only in the last paragraph, because "Let me know if you need the logs" can be an ordinary request mid-email. It flags `Cutoff disclaimer` anywhere.
+
+Pasted chatbot output also leaves citation and wrapper debris. Remove it. The list follows Wikipedia's [Signs of AI writing/Markup](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing/Markup) and the provider table in LOGIN's [vermenschlichen](https://github.com/LOGIN-TB/claude-skills) pattern catalog:
+
+| Source | Debris |
+|--------|--------|
+| ChatGPT | `utm_source=chatgpt.com`, `utm_source=openai`, `oaicite`, `oai_citation`, `:contentReference[oaicite:0]`, `attributableIndex`, `turn0search0` |
+| Copilot | `utm_source=copilot.com` |
+| Gemini | `[cite: 1]`, `[span_1]` |
+| Grok | `grok_render_citation_card`, `referrer=grok.com` |
+| DeepSeek | `【85†L261-269】` |
+| Perplexity | `[web:1]`, `[attached_file:1]` |
+| Any | `:::writing{variant="document" id=...}` wrappers |
+
+`tools/analyze.py` flags these as `Chatbot artifact`, also inside link targets. It skips inline code, so a doc can name them. A utm or referrer tag shows that a chatbot found the source, not who wrote the text.
 
 ## Technical-Register Slop
 
