@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30
+
+### Added
+- Version 1.7.1-rganz ports the tell that Wikipedia's Signs of AI writing added in November 2026 as WP:ITSHAPESDISCUSSIONS. `tools/analyze.py` flags `Discussion claim`: a topic that "shaped conversations about", "sparked a broader debate", "prompted broader reflection" or "raises profound philosophical questions", with no participant named. A citation in the sentence exempts it. It also flags `Wider-whole claim` for "forms part of the wider", which the same page added under superficial analyses. On 503 English Markdown files from local repos, neither check fired, so they cost nothing on technical writing. `references/phrases.md` describes both under Discussion Claims.
+- `CLAUDE.md` asks for a check of the external sources before each release. `GLOSSARY.md` defines the terms of the planned German skill, and `docs/spec-german.md` specifies it.
+
 ## 2026-11-29
 
 ### Added

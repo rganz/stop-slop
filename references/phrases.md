@@ -208,6 +208,19 @@ A claim credited to "studies," "experts" or "research" sounds checked, but it gi
 
 `tools/analyze.py` flags these as `Unsourced attribution` and `Unquantified trend`. A determiner or possessive before the noun names a source ("our research shows", "Google's researchers found"). So does a citation in the same sentence: a link, a footnote, "et al." or a year in parentheses. Any digit in the sentence counts as a number.
 
+## Discussion Claims
+
+A sentence that says a topic shaped conversations, sparked debate or raised questions, without saying who discussed what. Wikipedia's Signs of AI writing lists these under [WP:ITSHAPESDISCUSSIONS](https://en.wikipedia.org/wiki/WP:ITSHAPESDISCUSSIONS), often paired with a rule of three ("started discussions about X, Y, and Z"). "Forms part of the wider ..." does the same for a fact: it ties it to a larger whole without saying how.
+
+| Pattern | Fix |
+|---------|-----|
+| "has shaped conversations about" / "sparked a broader debate" | Name who debated it and what they said, or cut it |
+| "prompted broader reflection" / "raises profound philosophical questions" | State the question, or cut it |
+| "contributed to wider discussions" / "remains part of debates" | Name the discussion and the contribution |
+| "forms part of the wider ..." | Say how it connects, or cut it |
+
+`tools/analyze.py` flags these as `Discussion claim` and `Wider-whole claim`. A citation in the sentence exempts a discussion claim.
+
 ## Chat Leftovers
 
 Phrases from a chat window that end up in a document. Wikipedia's Signs of AI writing lists sign-offs under [collaborative communication](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing#Collaborative_communication) and source disclaimers under [hedging disclaimers](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing#Hedging_disclaimers_about_source_availability_and_recommended_usage).

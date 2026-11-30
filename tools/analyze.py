@@ -488,6 +488,39 @@ INFLATED_VERB_RES = [
     (re.compile(r"\bsupercharg(?:e|es|ed|ing)\b"), '"speeds up" with the number'),
 ]
 
+# Claims that a topic shaped a discussion, debate or reflection, with no
+# participant named. Wikipedia's Signs of AI writing lists them under
+# WP:ITSHAPESDISCUSSIONS. A citation in the sentence exempts it. Matched on a
+# _phrase_form.
+_DISCUSSION = r"(?:conversations?|discussions?|debates?|discourse|dialogue|reflection)"
+DISCUSSION_CLAIM_RES = [
+    re.compile(
+        r"\bshap(?:e|es|ed|ing)\s+(?:the\s+)?(?:\w+\s+)?" + _DISCUSSION
+        + r"\s+(?:about|around|on|over|of)\b"
+    ),
+    re.compile(
+        r"\b(?:generat|spark|prompt|fuel|ignit|stimulat|provok)(?:e|es|ed|ing|s)?\s+"
+        r"(?:(?:a|an|the|much|considerable|significant|broader|wider|ongoing|public|"
+        r"further|renewed|lively|intense)\s+)*" + _DISCUSSION + r"\b"
+    ),
+    re.compile(
+        r"\brais(?:e|es|ed|ing)\s+(?:\w+\s+)?(?:philosophical|broader|wider|ethical|"
+        r"profound|existential|fundamental|deeper)\s+questions\b"
+    ),
+    re.compile(
+        r"\bcontribut(?:e|es|ed|ing)\s+to\s+(?:the\s+)?(?:wider|broader|ongoing|larger|"
+        r"public)\s+" + _DISCUSSION + r"\b"
+    ),
+    re.compile(
+        r"\bremain(?:s|ed|ing)?\s+(?:a\s+)?part\s+of\s+(?:the\s+)?(?:\w+\s+)?"
+        + _DISCUSSION + r"\b"
+    ),
+]
+
+# "Forms part of the wider ..." ties a fact to a larger whole without saying
+# how. Wikipedia's Signs of AI writing lists it under superficial analyses.
+WIDER_WHOLE_RE = re.compile(r"\bforms?\s+part\s+of\s+(?:the|a)\s+(?:wider|broader|larger)\b")
+
 # Chat leftovers in a deliverable. Sign-offs offer more help or hope the text
 # helped. Wikipedia's Signs of AI writing lists them under collaborative
 # communication. Only the last paragraph counts, because "Let me know if you
@@ -1774,6 +1807,19 @@ def _generate_findings(
         if found:
             hit = " ".join(found.group(0).split())
             issues.append(f'Preview frame: "{hit}": start with the first item')
+
+        # A topic said to shape discussions that nobody is named in
+        if not CITATION_RE.search(shown[idx]):
+            for pattern in DISCUSSION_CLAIM_RES:
+                found = pattern.search(phrase_form)
+                if found:
+                    hit = " ".join(found.group(0).split())
+                    issues.append(f'Discussion claim: "{hit}": say who discussed what, or cut it')
+                    break
+        found = WIDER_WHOLE_RE.search(phrase_form)
+        if found:
+            hit = " ".join(found.group(0).split())
+            issues.append(f'Wider-whole claim: "{hit}": say how it connects, or cut it')
 
         # A dramatic verb where a plain one says the same
         for pattern, plain in INFLATED_VERB_RES:

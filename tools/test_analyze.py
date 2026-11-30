@@ -1330,6 +1330,45 @@ class TestVagueClaims:
         )
 
 
+class TestDiscussionClaims:
+    """A topic said to shape discussions, and facts tied to a wider whole."""
+
+    @pytest.mark.parametrize("sentence", [
+        "The album has shaped conversations about grief in pop music.",
+        "The ruling sparked a broader debate on privacy.",
+        "Her work prompted broader reflection on memory.",
+        "The novel raises profound philosophical questions.",
+        "The project contributed to wider discussions about open data.",
+        "The building remains part of debates about urban renewal.",
+        "The case generated considerable debate.",
+    ])
+    def test_discussion_claim_flagged(self, analyze_module, sentence):
+        result = analyze_module.analyze_text(sentence)
+        assert any(i.startswith("Discussion claim") for i in _issues_of(result)), (
+            f"not flagged: {sentence!r}"
+        )
+
+    @pytest.mark.parametrize("sentence", [
+        "We discussed the naming in the review.",
+        "The meeting raised three questions about the schema.",
+        "The flag shapes the output of the parser.",
+        "The ruling sparked a debate on privacy ([Smith 2024](https://example.org/smith)).",
+    ])
+    def test_named_or_plain_discussion_not_flagged(self, analyze_module, sentence):
+        result = analyze_module.analyze_text(sentence)
+        assert not any(i.startswith("Discussion claim") for i in _issues_of(result)), (
+            f"false positive on: {sentence!r}"
+        )
+
+    def test_wider_whole_flagged(self, analyze_module):
+        result = analyze_module.analyze_text("The festival forms part of the wider cultural life of the region.")
+        assert any(i.startswith("Wider-whole claim") for i in _issues_of(result))
+
+    def test_plain_part_of_not_flagged(self, analyze_module):
+        result = analyze_module.analyze_text("This module forms part of the build pipeline.")
+        assert not any(i.startswith("Wider-whole claim") for i in _issues_of(result))
+
+
 class TestRecapFrames:
     """Closing recaps and opening previews that restate instead of adding."""
 
