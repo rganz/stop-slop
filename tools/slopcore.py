@@ -37,6 +37,18 @@ CITATION_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Citation and wrapper debris that chatbots leave in pasted text. The list
+# follows Wikipedia's Signs of AI writing/Markup and the provider table in
+# LOGIN's vermenschlichen pattern catalog. Matched on the sentence as written,
+# because the debris sits in URLs and brackets that masking blanks.
+CHAT_ARTIFACT_RE = re.compile(
+    r"utm_source=(?:chatgpt\.com|openai|copilot\.com)|referrer=grok\.com|"
+    r"\boaicite\b|\boai_citation\b|:contentReference\b|\battributableIndex\b|"
+    r"\bturn\d+(?:search|news|view)\d+\b|\bgrok_render_citation_card\b|"
+    r"\[cite:\s*\d+(?:,\s*\d+)*\]|\[span_\d+\]|【\d+†[^】]*】|"
+    r"\[(?:web|attached_file):\d+\]|:::writing\{"
+)
+
 EM_DASH = "\u2014"
 # An en dash or a double hyphen with a space on each side stands in for an
 # em dash. An unspaced en dash marks a range ("2020\u20132024") and stays out.

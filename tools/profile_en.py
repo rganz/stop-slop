@@ -15,6 +15,7 @@ except Exception:  # the entry script reports missing dependencies
 
 from slopcore import (
     ASCII_WORD_RE,
+    CHAT_ARTIFACT_RE,
     CITATION_RE,
     INLINE_CODE_RE,
     MARKDOWN_PREFIX_RE,
@@ -538,17 +539,6 @@ ONLINE_PRESENCE_RE = re.compile(
     r"social\s+media\s+presence)\b"
 )
 
-# Citation and wrapper debris that chatbots leave in pasted text. The list
-# follows Wikipedia's Signs of AI writing/Markup and the provider table in
-# LOGIN's vermenschlichen pattern catalog. Matched on the sentence as written,
-# because the debris sits in URLs and brackets that _phrase_form masks.
-CHAT_ARTIFACT_RE = re.compile(
-    r"utm_source=(?:chatgpt\.com|openai|copilot\.com)|referrer=grok\.com|"
-    r"\boaicite\b|\boai_citation\b|:contentReference\b|\battributableIndex\b|"
-    r"\bturn\d+(?:search|news|view)\d+\b|\bgrok_render_citation_card\b|"
-    r"\[cite:\s*\d+(?:,\s*\d+)*\]|\[span_\d+\]|【\d+†[^】]*】|"
-    r"\[(?:web|attached_file):\d+\]|:::writing\{"
-)
 LONG_SENTENCE_WORDS = 25
 SUBJECT_VERB_GAP = 10
 # English prose is about half function words ("the", "of", "and"), measured

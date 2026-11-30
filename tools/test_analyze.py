@@ -1853,6 +1853,115 @@ class TestGermanMetrics:
         assert "Wiener Sachtextformel:" in proc.stdout
 
 
+def _tells(analyze_module, text, variant="ch"):
+    return analyze_module.analyze_text(text, language="de", variant=variant)["german_tells"]
+
+
+class TestGermanTells:
+    """German word lookups count per check. Each needs calibration before it adds findings."""
+
+    @pytest.mark.parametrize("label,text", [
+        ("Bedeutung aufgebläht", "Das Modul spielt eine zentrale Rolle im Abrechnungsprozess."),
+        ("Bedeutung aufgebläht", "Der Release markiert einen Wendepunkt für das Team."),
+        ("Relevanz angekündigt", "Das ist wichtig, weil die Daten sonst verloren gehen."),
+        ("Relevanz angekündigt", "Die Lösung ist mehr als nur ein Werkzeug für die Buchhaltung."),
+        ("Werbesprache", "Das Dorf liegt eingebettet in eine Hügellandschaft."),
+        ("Werbesprache", "Vom Pass aus ist die Aussicht atemberaubend."),
+        ("Werbesprache", "Im Herzen der Altstadt steht das Rathaus."),
+        ("Helferton", "Die Funktion hilft Ihnen dabei, Rechnungen schneller zu prüfen."),
+        ("Selbstkommentar", "Es ist wichtig zu beachten, dass der Import nachts läuft."),
+        ("Selbstkommentar", "Erwähnenswert ist auch die neue Exportfunktion."),
+        ("Schlussformel", "Zusammenfassend lässt sich sagen, dass das Projekt gelang."),
+        ("Schlussformel", "Insgesamt zeigt sich, dass die Umstellung funktioniert."),
+        ("Absicherungsformel", "Basierend auf verfügbaren Informationen dürfte der Server ausgefallen sein."),
+        ("Absicherungsformel", "Die Firma ist nicht zu verwechseln mit der gleichnamigen Bank."),
+        ("Chatbot-Floskel", "Gerne! Hier ist die Zusammenfassung der Sitzung."),
+        ("Chatbot-Floskel", "Ich hoffe, das hilft dir bei der Planung."),
+        ("Kontrastreflex", "Das System ist nicht nur schnell, sondern auch zuverlässig."),
+        ("Konnektor am Satzanfang", "Darüber hinaus prüft der Job die Zahlen."),
+        ("Konnektor am Satzanfang", "Des Weiteren läuft der Export jede Nacht."),
+        ("Kopula umgangen", "Die Tabelle dient als Grundlage für den Bericht."),
+        ("Kopula umgangen", "Der Gateway fungiert als Eingang für alle Anfragen."),
+        ("Kopula umgangen", "Die Migration stellt eine grosse Herausforderung dar."),
+        ("Debattenrahmung", "Der Entscheid löste eine breite Debatte aus."),
+        ("Bekanntheit behauptet", "Die Firma unterhält eine aktive Präsenz in sozialen Medien."),
+    ])
+    def test_tell_counted(self, analyze_module, label, text):
+        assert _tells(analyze_module, text).get(label) == 1
+
+    @pytest.mark.parametrize("text", [
+        "Der Server startete neu, und die Daten blieben erhalten.",
+        "Die Rolle des Administrators hat Schreibrechte auf alle Tabellen.",
+        "Das Team spielte am Freitag Fussball.",
+        "Der Kunde wünscht nicht nur eine Offerte.",
+        "Wir prüfen darüber hinaus nichts.",
+        "Die Firma dient ihren Kunden seit 1990.",
+        "Das Diagramm stellt die Abläufe dar, die wir messen.",
+        "Insgesamt kostet das Projekt 40'000 Franken.",
+        "Gerne schicken wir Ihnen die Offerte bis Freitag.",
+    ])
+    def test_plain_sentence_not_counted(self, analyze_module, text):
+        assert _tells(analyze_module, text) == {}
+
+    def test_tells_in_code_and_quotes_not_counted(self, analyze_module):
+        text = 'Der Kunde schrieb "spielt eine zentrale Rolle" und wir setzten `Darüber hinaus` als Wert.'
+        assert _tells(analyze_module, text) == {}
+
+    def test_empty_text_has_no_tells(self, analyze_module):
+        assert analyze_module.analyze_text("", language="de")["german_tells"] == {}
+
+
+class TestSwissLookups:
+    """ch: Swiss word rules. Lookups, so they need calibration before they add findings."""
+
+    @pytest.mark.parametrize("label,text", [
+        ("Salär", "Die Salärdaten liegen im Ordner der Buchhaltung."),
+        ("Salär", "Das Salär wird am 25. ausbezahlt."),
+        ("etwa als Beispiel", "Wir bauen einen Endpoint, etwa für den Export der Rechnungen."),
+        ("etwa als Beispiel", "Einige Felder, wie etwa das Datum, fehlen im Export."),
+        ("Wort aus Deutschland", "Der Hausmeister öffnet den Raum um acht Uhr."),
+        ("Wort aus Deutschland", "Sie ist bis Montag im Urlaub."),
+        ("Wort aus Deutschland", "Wir müssen den Bereitschaftsdienst neu planen."),
+    ])
+    def test_lookup_counted(self, analyze_module, label, text):
+        assert _tells(analyze_module, text).get(label) == 1
+
+    @pytest.mark.parametrize("text", [
+        "Der Lohn wird am 25. ausbezahlt.",
+        "Die Migration dauert etwa drei Wochen.",
+        "Etwa die Hälfte der Kunden nutzt den Export.",
+        "Das kostet etwa 20 Franken pro Monat.",
+        "Sie ist bis Montag in den Ferien.",
+        "Die Tabelle `salaer_daten` bleibt, wie sie ist.",
+    ])
+    def test_swiss_sentence_not_counted(self, analyze_module, text):
+        tells = _tells(analyze_module, text)
+        assert not {k for k in tells if k in ("Salär", "etwa als Beispiel", "Wort aus Deutschland")}
+
+    def test_germany_has_no_swiss_lookups(self, analyze_module):
+        tells = _tells(analyze_module, "Das Salär ist hoch, und sie ist im Urlaub.", variant="de")
+        assert "Salär" not in tells and "Wort aus Deutschland" not in tells
+
+    def test_message_names_the_swiss_word(self, analyze_module):
+        result = analyze_module.analyze_text("Sie ist bis Montag im Urlaub.", language="de")
+        assert result["german_tell_examples"]["Wort aus Deutschland"] == [
+            'Wort aus Deutschland: "Urlaub": in der Schweiz "Ferien"'
+        ]
+
+
+class TestGermanExactTells:
+    """Placeholders and chatbot debris match exact strings, so they add findings at once."""
+
+    @pytest.mark.parametrize("text,label", [
+        ("Bitte bis [Datum einfügen] antworten.", "Platzhalter"),
+        ("Der Vertrag gilt ab TT.MM.JJJJ für alle Kunden.", "Platzhalter"),
+        ("Quelle: https://example.org/a?utm_source=chatgpt.com steht unten.", "Chatbot-Artefakt"),
+    ])
+    def test_exact_tell_is_a_finding(self, analyze_module, text, label):
+        issues = _german_issues(analyze_module, text)
+        assert [i for i in issues if i.startswith(label + ":")]
+
+
 class TestGermanDocumentMessages:
     """The document-wide checks speak the language of the text."""
 

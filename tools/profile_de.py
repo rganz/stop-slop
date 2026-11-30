@@ -9,7 +9,14 @@ from __future__ import annotations
 
 import re
 
-from slopcore import LETTER_WORD_RE, _excerpt, _mask_non_prose
+from slopcore import (
+    CHAT_ARTIFACT_RE,
+    INLINE_CODE_RE,
+    LETTER_WORD_RE,
+    MARKDOWN_PREFIX_RE,
+    _excerpt,
+    _mask_non_prose,
+)
 
 try:
     from textstat.textstat import textstatistics
@@ -71,7 +78,10 @@ THOUSANDS_POINT_RE = re.compile(
 
 # Findings that a heading keeps. Headings get only word-choice findings, and
 # spelling is word choice.
-HEADING_ISSUE_PREFIXES: tuple[str, ...] = ("Eszett:", "Anführungszeichen:", "Tausendertrennzeichen:")
+HEADING_ISSUE_PREFIXES: tuple[str, ...] = (
+    "Eszett:", "Anführungszeichen:", "Tausendertrennzeichen:", "Salär:", "Wort aus Deutschland:",
+    "Platzhalter:", "Chatbot-Artefakt:",
+)
 
 
 def _swiss_spelling(word: str) -> str:
@@ -134,9 +144,152 @@ def _stopword_share(words: list[str]) -> float:
     return round(sum(1 for w in words if w in STOP_WORDS) / len(words), 3)
 
 
+# --- German tells and Swiss word lookups ---
+# Word lookups. Each produces findings only once at least 2 of 3 of its hits
+# on the calibration corpus are real (docs/spec-german.md); until then it
+# counts in the german_tells metric. The tells follow the pattern catalog of
+# LOGIN's vermenschlichen (MIT), the Swiss lookups the owner's rules.
+# Matched on the sentence with code and quotes masked.
+
+_ROLE_ADJ = (
+    r"(?:bedeutende|zentrale|wichtige|entscheidende|wesentliche|tragende|massgebliche|maßgebliche"
+    r"|herausragende|grosse|große|Schlüssel)\w*"
+)
+_NUMBER_AFTER_ETWA = (
+    r"\d|(?:ein|eine|einen|einem|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf"
+    r"|\w+zig|\w*hundert\w*|\w*tausend\w*|die Hälfte|doppelt|gleich|so|halb|ebenso)\b"
+)
+
+# (label, pattern, advice). The message is: label: "match": advice.
+TELLS = [
+    ("Bedeutung aufgebläht",
+     rf"\bspiel(?:t|en|te|ten) (?:dabei |hier |damit )?(?:eine|einer) {_ROLE_ADJ} Rolle"
+     r"|\bsteht als Zeugnis\b|\bmarkiert(?:e)? einen Wendepunkt\b|\bSchlüsselmoment\w*"
+     r"|\bfestigt(?:e)? (?:seinen|ihren) Ruf\b|\bunterstreicht (?:die|seine|ihre) Bedeutung\b",
+     "sagen, was geschah"),
+    ("Relevanz angekündigt",
+     r"\b(?:Das|Dies) ist (?:besonders |deshalb |so )?wichtig, (?:weil|da|denn)\b"
+     r"|\bist mehr als nur (?:ein|eine)\b|\bMit Blick nach vorne?\b|\bfügt eine weitere Ebene hinzu\b"
+     r"|\bstatt einfach nur\b|\bWarum \w+ (?:zählt|wichtig ist)\b",
+     "den Grund ohne Ankündigung nennen"),
+    ("Werbesprache",
+     r"\breiche[nrs]? kulturelle[nrs]? (?:Erbe|Teppich)|\beingebettet in\b|\bim Herzen (?:von|der|des)\b"
+     r"|\batemberaubend\w*|\bunbedingt (?:besuchen|sehenswert)\b|\bpulsierend\w*",
+     "neutral beschreiben"),
+    ("Helferton",
+     r"\bhilft (?:Ihnen|dir|euch) dabei\b|\bermöglicht es (?:Ihnen|dir|euch)\b"
+     r"|\bmacht es (?:Ihnen |dir |euch )?leichter\b",
+     "sagen, was passiert"),
+    ("Debattenrahmung",
+     r"\blöste eine (?:breite|intensive|lebhafte|öffentliche|kontroverse) (?:Debatte|Diskussion) aus\b"
+     r"|\bbeteiligte sich an (?:öffentlichen )?Diskussionen über\b|\bDiese Unterscheidung ist wichtig\b",
+     "sagen, wer was diskutiert hat, oder streichen"),
+    ("Bekanntheit behauptet",
+     r"\bfand Beachtung in\b|\b(?:aktive|starke) (?:Präsenz|Präsens) in (?:den )?sozialen Medien\b",
+     "das Ereignis nennen und belegen"),
+    ("Selbstkommentar",
+     r"\bEs ist (?:wichtig|erwähnenswert|bemerkenswert) zu (?:beachten|erwähnen|betonen)\b"
+     r"|\bErwähnenswert ist\b|\bEs sei (?:darauf )?hingewiesen\b|\bKeine Diskussion\b.{0,40}\bwäre vollständig\b",
+     "streichen"),
+    ("Schlussformel",
+     r"^(?:Insgesamt zeigt sich|Zusammenfassend|Abschliessend lässt sich|Abschließend lässt sich|Alles in allem)\b",
+     "streichen oder an den Anfang stellen"),
+    ("Absicherungsformel",
+     r"\bnicht umfassend dokumentiert\b|\bobwohl spezifische Details rar sind\b"
+     r"|\bbasierend auf (?:den )?verfügbaren Informationen\b|\bStand meines (?:letzten )?(?:Updates|Wissens)\b"
+     r"|\bbis zu meinem Wissensstand\b|\bist nicht zu verwechseln mit\b|\bbelegt für sich genommen nicht\b",
+     "sagen, was geprüft ist und was offen ist"),
+    ("Chatbot-Floskel",
+     r"^(?:Gerne|Natürlich|Sicherlich|Selbstverständlich|Klar)!|\bGute Frage[!.]"
+     r"|\bIch hoffe, (?:das|dies) hilft\b|\b(?:Du hast|Sie haben) (?:völlig |vollkommen |absolut )?recht[!.]"
+     r"|\bLass(?:en Sie)? mich wissen\b|\bGibt es noch etwas\b|\bHier ist eine (?:detailliertere )?Aufschlüsselung\b",
+     "streichen"),
+    ("Kontrastreflex", r"\bnicht nur\b[^.!?]*\bsondern auch\b", "die Aussage direkt machen"),
+    ("Konnektor am Satzanfang",
+     r"^(?:Darüber hinaus|Des Weiteren|Zudem|Ferner|Überdies|Nichtsdestotrotz|Zusätzlich|Ausserdem|Außerdem)\b",
+     "streichen oder den Zusammenhang nennen"),
+    ("Kopula umgangen",
+     r"\b(?:dient|dienen|diente|dienten|fungiert|fungieren|fungierte|fungierten) als\b"
+     r"|\b(?:stellt|stellen|stellte|stellten) (?:eine?[nmrs]?|keine?[nmrs]?)\b[^.,;:!?]{0,50}\bdar\b",
+     '"ist" oder "hat" schreiben'),
+]
+
+# Words used in Germany where Switzerland has its own standard form, from the
+# schweizer-hochdeutsch table (Wikipedia, "Liste von Helvetismen", CC BY-SA 4.0).
+GERMANY_WORDS = [
+    (r"Urlaub\w*", "Ferien"), (r"Fahrr(?:ad|äder)\w*", "Velo"), (r"Krankenh(?:aus|äuser)\w*", "Spital"),
+    (r"Bürgersteig\w*", "Trottoir"), (r"Fahrkarte\w*", "Billett"), (r"Bahnsteig\w*", "Perron"),
+    (r"Führerschein\w*", "Führerausweis"), (r"Personalausweis\w*", "Identitätskarte"),
+    (r"Hausmeister\w*", "Hauswart"), (r"Tagesordnung\w*", "Traktandenliste"),
+    (r"Einzelhandel\w*", "Detailhandel"), (r"Tarifvertr(?:ag|äge)\w*", "Gesamtarbeitsvertrag"),
+    (r"Leerzeichen", "Leerschlag"), (r"etwaig\w*", "allfällig"), (r"Bereitschaftsdienst\w*", "Pikettdienst"),
+    (r"Renovierung\w*", "Renovation"), (r"Reservierung\w*", "Reservation"), (r"Nominierung\w*", "Nomination"),
+    (r"recycel\w*", "rezyklieren"), (r"Sahne", "Rahm"), (r"Tüte\w*", "Sack"), (r"Gehalt(?:s|es)?", "Lohn"),
+    (r"parken|parkt|parkte|parkten|geparkt", "parkieren"), (r"binnen", "innert"),
+]
+
+SWISS_LOOKUPS = [
+    ("Salär", r"\b\w*[Ss]alär\w*", '"Lohn" schreiben'),
+    ("etwa als Beispiel", rf"(?:,|\bwie)\s+etwa\b(?!\s+(?:{_NUMBER_AFTER_ETWA}))", '"z.B." schreiben'),
+]
+
+# Exact strings: they produce findings without calibration.
+PLACEHOLDER_RE = re.compile(
+    r"\[[^\]\n]{0,40}\b(?:einfügen|ergänzen)\b[^\]\n]{0,10}\]|\[(?:Name|Datum|Jahr|Firma|Ort|Betrag|Quelle|Titel)\]"
+    r"|\bTT\.MM\.JJJJ\b|\b20\d\d-XX-XX\b|\bhier Details ergänzen\b"
+)
+
+# Checks whose hits are real often enough to report each one (2 of 3 or
+# better on the calibration corpus). The changelog records each rate.
+CALIBRATED: set[str] = set()
+
+_TELL_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in TELLS]
+_SWISS_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in SWISS_LOOKUPS]
+_GERMANY_RES = [(re.compile(rf"\b(?:{pattern})\b", re.IGNORECASE), swiss) for pattern, swiss in GERMANY_WORDS]
+
+
+def _sentence_tells(sentence: str, variant: str | None) -> list[tuple[str, str]]:
+    """(label, message) for each lookup hit in a sentence with code and quotes masked."""
+    sentence = MARKDOWN_PREFIX_RE.sub("", sentence.strip())
+    hits = []
+    for label, pattern, advice in _TELL_RES:
+        hits += [(label, f'{label}: "{m.group(0).strip(" ,")}": {advice}') for m in pattern.finditer(sentence)]
+    if variant == "ch":
+        for label, pattern, advice in _SWISS_RES:
+            hits += [(label, f'{label}: "{m.group(0).strip(" ,")}": {advice}') for m in pattern.finditer(sentence)]
+        for pattern, swiss in _GERMANY_RES:
+            hits += [
+                ("Wort aus Deutschland", f'Wort aus Deutschland: "{m.group(0)}": in der Schweiz "{swiss}"')
+                for m in pattern.finditer(sentence)
+            ]
+    return hits
+
+
+def _tell_hits(doc) -> list[list[tuple[str, str]]]:
+    """Lookup hits per sentence, computed once per document. Requirement lines have none."""
+    if getattr(doc, "_tells", None) is None:
+        doc._tells = [
+            [] if kind == "requirement" else _sentence_tells(sentence, doc.variant)
+            for sentence, kind in zip(doc.sentences, doc.kinds)
+        ]
+    return doc._tells
+
+
+def _exact_issues(shown: str, sentence: str) -> list[str]:
+    """Placeholders and chatbot debris. Debris sits in URLs, so it is read on the sentence as written."""
+    issues = [f'Platzhalter: "{m.group(0)}": ausfüllen' for m in PLACEHOLDER_RE.finditer(sentence)]
+    found = CHAT_ARTIFACT_RE.search(INLINE_CODE_RE.sub(" ", shown))
+    if found:
+        issues.append(f'Chatbot-Artefakt: "{found.group(0)}": entfernen')
+    return issues
+
+
 def empty_metrics() -> dict:
     """The German metrics of an empty text."""
-    return {"flesch_amstad": 0, "wiener_sachtextformel": 0, "german_stopword_share": 0}
+    return {
+        "flesch_amstad": 0, "wiener_sachtextformel": 0, "german_stopword_share": 0,
+        "german_tells": {}, "german_tell_examples": {},
+    }
 
 
 def findings(doc) -> list[dict]:
@@ -149,6 +302,8 @@ def findings(doc) -> list[dict]:
             issues += _eszett_issues(sentence)
             issues += _quote_issues(prose)
             issues += _thousands_issues(prose)
+        issues += _exact_issues(doc.shown[idx], sentence)
+        issues += [message for label, message in _tell_hits(doc)[idx] if label in CALIBRATED]
         if issues:
             out.append({"line": idx + 1, "sentence": _excerpt(doc.shown[idx]), "issues": issues})
     return out
@@ -156,7 +311,16 @@ def findings(doc) -> list[dict]:
 
 def metrics(doc, final_findings: list[dict]) -> dict:
     """The German metrics. final_findings are the findings after block kinds."""
+    counts: dict[str, int] = {}
+    examples: dict[str, list[str]] = {}
+    for hits in _tell_hits(doc):
+        for label, message in hits:
+            counts[label] = counts.get(label, 0) + 1
+            if len(examples.setdefault(label, [])) < 3:
+                examples[label].append(message)
     return {
         **_readability_metrics(doc.read_text),
         "german_stopword_share": _stopword_share(doc.words),
+        "german_tells": counts,
+        "german_tell_examples": examples,
     }
