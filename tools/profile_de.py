@@ -11,6 +11,11 @@ import re
 
 from slopcore import LETTER_WORD_RE, _excerpt, _mask_non_prose
 
+try:
+    from textstat.textstat import textstatistics
+except Exception:  # the entry script reports missing dependencies
+    textstatistics = None
+
 NAME = "de"
 MODEL = "de_core_news_sm"
 WORD_RE = LETTER_WORD_RE
@@ -96,9 +101,42 @@ def _thousands_issues(prose: str) -> list[str]:
     ]
 
 
+_readability = None
+
+
+def _german_readability():
+    """A textstat instance set to German. set_lang on the module would switch
+    the English metrics to German too."""
+    global _readability
+    if _readability is None and textstatistics is not None:
+        _readability = textstatistics()
+        _readability.set_lang("de")
+    return _readability
+
+
+def _readability_metrics(read_text: str) -> dict:
+    """Flesch after Amstad (higher is easier) and the first Wiener
+    Sachtextformel (a school grade, lower is easier)."""
+    stats = _german_readability()
+    if stats is None or not read_text.strip():
+        return {"flesch_amstad": 0, "wiener_sachtextformel": 0}
+    return {
+        "flesch_amstad": round(stats.flesch_reading_ease(read_text), 1),
+        "wiener_sachtextformel": round(stats.wiener_sachtextformel(read_text, 1), 1),
+    }
+
+
+def _stopword_share(words: list[str]) -> float:
+    from spacy.lang.de.stop_words import STOP_WORDS
+
+    if not words:
+        return 0.0
+    return round(sum(1 for w in words if w in STOP_WORDS) / len(words), 3)
+
+
 def empty_metrics() -> dict:
     """The German metrics of an empty text."""
-    return {}
+    return {"flesch_amstad": 0, "wiener_sachtextformel": 0, "german_stopword_share": 0}
 
 
 def findings(doc) -> list[dict]:
@@ -118,4 +156,7 @@ def findings(doc) -> list[dict]:
 
 def metrics(doc, final_findings: list[dict]) -> dict:
     """The German metrics. final_findings are the findings after block kinds."""
-    return {}
+    return {
+        **_readability_metrics(doc.read_text),
+        "german_stopword_share": _stopword_share(doc.words),
+    }

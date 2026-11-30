@@ -130,7 +130,11 @@ def _format_human(result: dict) -> str:
 
 def _german_metric_lines(result: dict) -> list[str]:
     """The metrics of the German profile."""
-    lines = []
+    lines = [
+        f"Flesch (Amstad):     {result.get('flesch_amstad', 0):.1f} (higher is easier)",
+        f"Wiener Sachtextformel: {result.get('wiener_sachtextformel', 0):.1f} (school grade)",
+        "Readability formulas explain roughly a quarter to a third of reader difficulty.",
+    ]
     for key, label in (("mtld", "MTLD"), ("hapax_ratio", "Hapax ratio"), ("yules_k", "Yule's K")):
         if result.get(key) is not None:
             lines.append(f"{label + ':':21}{result[key]:.3f}")

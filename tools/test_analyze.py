@@ -1812,6 +1812,47 @@ class TestGermanRequirementLines:
         assert issues == ['Eszett: "Straße": in der Schweiz "Strasse" schreiben']
 
 
+class TestGermanMetrics:
+    """German readability after Amstad and the Wiener Sachtextformel, as metrics."""
+
+    EASY = "Der Server lief. Dann fiel er aus. Wir haben ihn neu gestartet. Jetzt läuft er wieder."
+    HARD = (
+        "Die Inbetriebnahme der hochverfügbaren Infrastrukturkomponenten erfordert eine "
+        "umfassende Berücksichtigung sicherheitsrelevanter Konfigurationsparameter, "
+        "insbesondere hinsichtlich der Authentifizierungsmechanismen und Verschlüsselungsverfahren."
+    )
+
+    def test_easy_text_reads_easier(self, analyze_module):
+        easy = analyze_module.analyze_text(self.EASY, language="de")
+        hard = analyze_module.analyze_text(self.HARD, language="de")
+        assert easy["flesch_amstad"] > hard["flesch_amstad"]
+        assert easy["wiener_sachtextformel"] < hard["wiener_sachtextformel"]
+
+    def test_german_stopword_share(self, analyze_module):
+        assert analyze_module.analyze_text(GERMAN_TEXT, language="de")["german_stopword_share"] > 0.2
+
+    def test_empty_text_has_the_german_metrics(self, analyze_module):
+        result = analyze_module.analyze_text("", language="de")
+        assert result["flesch_amstad"] == 0
+        assert result["wiener_sachtextformel"] == 0
+        assert result["german_stopword_share"] == 0
+
+    def test_english_readability_stays_english(self, analyze_module):
+        text = "The cache fills on the first request and stays warm for an hour."
+        before = analyze_module.analyze_text(text)["flesch_kincaid_grade"]
+        analyze_module.analyze_text(self.HARD, language="de")
+        assert analyze_module.analyze_text(text)["flesch_kincaid_grade"] == before
+
+    def test_human_output_shows_german_readability(self):
+        proc = subprocess.run(
+            [sys.executable, TOOL, "--lang", "de"],
+            input=self.EASY, capture_output=True, text=True, encoding="utf-8", timeout=120,
+        )
+        assert proc.returncode == 0, proc.stderr[-400:]
+        assert "Flesch (Amstad):" in proc.stdout
+        assert "Wiener Sachtextformel:" in proc.stdout
+
+
 class TestGermanDocumentMessages:
     """The document-wide checks speak the language of the text."""
 
