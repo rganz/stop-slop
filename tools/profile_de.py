@@ -16,6 +16,33 @@ MODEL = "de_core_news_sm"
 WORD_RE = LETTER_WORD_RE
 # National standards: ch (Switzerland, the default) and de (Germany).
 VARIANTS = ("ch", "de")
+# A requirement names a system as the subject of muss, soll or darf, as in
+# EARS: "Das System muss ...", "Wenn ..., soll die Anwendung ...". A person who
+# must do something ("Der Benutzer muss ...") is prose, because "muss" is too
+# common in German prose to exempt every line with it.
+_SYSTEMS = r"(?:System|Software|Anwendung|Applikation|Komponente|Dienst|Service|Modul|Schnittstelle|API)"
+REQUIREMENT_RE = re.compile(
+    rf"\b(?:das|die|der|den)\s+{_SYSTEMS}\s+(?:muss|soll|darf)\b"
+    rf"|\b(?:muss|soll|darf)\s+(?:das|die|der)\s+{_SYSTEMS}\b",
+    re.IGNORECASE,
+)
+
+# A point after an ordinal ("am 3. Mai", "im 19. Jahrhundert"), a single
+# letter ("z. B.") or a common abbreviation ends no sentence, and neither
+# does a point before a lowercase word. "usw." and "etc." often end a
+# sentence, so they split.
+ABBREVIATION_END_RE = re.compile(
+    r"(?:(?<![\d.])\d{1,2}|\b[A-Za-zÄÖÜäöü]|\b(?:bzw|ca|evtl|inkl|exkl|ggf|gem|vgl|sog|resp|Nr|Fr|Dr|"
+    r"Prof|Art|Abs|Ziff|lit|Bd|Mio|Mrd|Tel|St|Hr|Fa|Kt|Std|Min|Sek|max|min|zzgl|bspw|insb)"
+    r")\.$"
+)
+
+
+def keeps_sentence(before: str, after: str) -> bool:
+    """True when the point at the end of before does not end the sentence."""
+    return bool(ABBREVIATION_END_RE.search(before)) or after[:1].islower()
+
+
 # Messages of the document-wide checks in slopcore.
 BOLD_LABEL_MESSAGE = 'Fetter Feldname: "{label}": den Satz ohne Feldnamen schreiben'
 REPEAT_MESSAGE = "Wiederholt Satz {sentence}: einmal sagen genügt"

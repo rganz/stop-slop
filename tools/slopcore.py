@@ -94,12 +94,12 @@ BARE_URL_RE = re.compile(r"https?://[^\s<>]*[^\s<>.,;:!?)\]]")
 # German quotes („…“, «…») count too.
 QUOTED_RE = re.compile(r'"[^"\n]{1,200}"|“[^”\n]{1,200}”|„[^“”\n]{1,200}[“”]|«[^»\n]{1,200}»')
 
-# Requirement lines follow a mandated template (EARS "shall" clauses, criteria
-# with an ID such as "C1-5:"), so style findings on them cannot be acted on.
+# Requirement lines follow a mandated template (criteria with an ID such as
+# "C1-5:", or a template that each profile names in REQUIREMENT_RE), so style
+# findings on them cannot be acted on.
 REQUIREMENT_ID_RE = re.compile(
     r"^(?:\*\*|__)?\[?[A-Z][A-Za-z0-9]{0,7}(?:[-.]\d+)+[a-z]?\]?(?:\*\*|__)?\s*[:)\]]"
 )
-EARS_RE = re.compile(r"\bshall\b", re.IGNORECASE)
 # "**Root cause:** ..." turns prose into a form; reported when two or more
 # paragraphs open this way, so a single "**Note:**" stays quiet.
 BOLD_LABEL_RE = re.compile(r"^\s*(?:[-+*]\s+|\d+[.)]\s+)?(\*\*|__)([^*_\n]{1,60}?)(?::\1|\1:)")
@@ -189,11 +189,13 @@ def _trimmed_span(text: str, start: int, end: int) -> tuple[int, int] | None:
     return start + left, start + right
 
 
-def _sentence_spans_in_block(text: str, masked: str, start: int, end: int) -> list[dict]:
+def _sentence_spans_in_block(text: str, masked: str, start: int, end: int, prof) -> list[dict]:
     """Split one prose block at sentence ends found in the masked text.
 
     Spans are trimmed on the original text, so leading or trailing inline
     code and URLs stay inside; parts with no word character are dropped.
+    A profile with keeps_sentence(before, after) keeps a sentence whole across
+    a point that ends an abbreviation or an ordinal.
     """
     trimmed = _trimmed_span(text, start, end)
     if trimmed is None:
@@ -201,9 +203,11 @@ def _sentence_spans_in_block(text: str, masked: str, start: int, end: int) -> li
 
     block_start, block_end = trimmed
     content = masked[block_start:block_end]
+    keeps = getattr(prof, "keeps_sentence", None)
     cuts = [
         match.start() for match in SENTENCE_BREAK_RE.finditer(content)
         if not ORDERED_MARKER_RE.fullmatch(content[:match.start()])
+        and not (keeps and keeps(content[:match.start()], content[match.end():]))
     ]
     spans = []
     for left, right in zip([0] + cuts, cuts + [len(content)]):
@@ -237,18 +241,18 @@ def _fence_segments(text: str) -> list[tuple[str | None, int, list[tuple[int, in
     return segments
 
 
-def _block_kind(text: str, start: int, end: int) -> str:
+def _block_kind(text: str, start: int, end: int, prof) -> str:
     """Classify a prose block as "heading", "requirement" or "prose"."""
     first_line = text[start:end].split("\n", 1)[0]
     if HEADING_RE.match(first_line):
         return "heading"
     body = LIST_ITEM_RE.sub("", BLOCKQUOTE_RE.sub("", first_line, count=1), count=1).lstrip()
-    if REQUIREMENT_ID_RE.match(body) or EARS_RE.search(text[start:end]):
+    if REQUIREMENT_ID_RE.match(body) or prof.REQUIREMENT_RE.search(text[start:end]):
         return "requirement"
     return "prose"
 
 
-def _split_sentence_spans(text: str, masked: str) -> list[dict]:
+def _split_sentence_spans(text: str, masked: str, prof) -> list[dict]:
     """Split markdown prose into sentence spans. Code fences and tables are skipped.
 
     Headings and blockquote lines stand alone; a list item keeps its
@@ -259,8 +263,10 @@ def _split_sentence_spans(text: str, masked: str) -> list[dict]:
 
     def emit(block):
         if block:
-            kind = _block_kind(text, *block)
-            spans.extend({**span, "kind": kind} for span in _sentence_spans_in_block(text, masked, *block))
+            kind = _block_kind(text, *block, prof)
+            spans.extend(
+                {**span, "kind": kind} for span in _sentence_spans_in_block(text, masked, *block, prof)
+            )
 
     for fence, _, lines in _fence_segments(masked):
         if fence is not None:
@@ -703,11 +709,12 @@ def _empty_result(prof) -> dict:
     }
 
 
-def _read_document(text: str, raw_text: str, word_re: re.Pattern) -> tuple[Document, list[dict]]:
+def _read_document(text: str, raw_text: str, prof) -> tuple[Document, list[dict]]:
     """Mask, split and count a stripped text, before the parse. Also returns the sentence spans."""
     # Inline code, link targets, URLs and quoted text become spaces, so offsets still line up.
     masked = _mask_non_prose(text)
-    spans = _split_sentence_spans(text, masked)
+    spans = _split_sentence_spans(text, masked, prof)
+    word_re = prof.WORD_RE
     sentences = [masked[span["start"]:span["end"]].strip() for span in spans]
     prose_text = "\n".join(sentences)
     # A quoted word is a mention for the detectors, but the reader still reads
@@ -777,7 +784,7 @@ def analyze_text(text: str, language: str = "auto", variant: str = "ch") -> dict
     if not text:
         return {**_empty_result(prof), "language": language, "variant": variant}
 
-    doc, spans = _read_document(text, raw_text, prof.WORD_RE)
+    doc, spans = _read_document(text, raw_text, prof)
     doc.variant = variant
     parse_text, originals = _parse_text(text)
     spacy_data = _spacy_analyze(parse_text, load_model(prof.MODEL))

@@ -1766,6 +1766,52 @@ class TestVariant:
         assert data["findings"] == []
 
 
+class TestGermanSentences:
+    """German ordinals and abbreviations end with a point but not the sentence."""
+
+    @pytest.mark.parametrize("text", [
+        "Das Treffen findet am 3. Mai statt, und alle sind eingeladen.",
+        "Die Stadt entstand im 19. Jahrhundert am Fluss.",
+        "Wir brauchen z. B. einen Cache vor der Datenbank.",
+        "Wir brauchen z.B. einen Cache vor der Datenbank.",
+        "Das Abo kostet Fr. 20 pro Monat und Benutzer.",
+        "Siehe Nr. 5 im Anhang, dort steht die Liste.",
+        "Laut Art. 5 Abs. 2 gilt die Frist von dreissig Tagen.",
+        "Der Umbau dauert ca. drei Wochen.",
+        "Die Firma hat rund 2 Mio. Franken investiert.",
+    ])
+    def test_one_sentence(self, analyze_module, text):
+        assert analyze_module.analyze_text(text, language="de")["sentence_count"] == 1
+
+    @pytest.mark.parametrize("text", [
+        "Der Server startete neu. Die Daten blieben erhalten.",
+        "Wir zählten 2022 genau 145. Im Jahr darauf waren es mehr.",
+        "Der Import ist fertig! Morgen folgt der Export.",
+    ])
+    def test_two_sentences(self, analyze_module, text):
+        assert analyze_module.analyze_text(text, language="de")["sentence_count"] == 2
+
+
+class TestGermanRequirementLines:
+    """A requirement in the template "Das System muss ..." gets no findings."""
+
+    @pytest.mark.parametrize("text", [
+        "Das System muss die Straße sperren, wenn der Monat abgeschlossen ist.",
+        "Wenn der Monat abgeschlossen ist, soll die Anwendung den Export der Straße sperren.",
+        "- Der Dienst darf keine Straße speichern.",
+    ])
+    def test_requirement_without_findings(self, analyze_module, text):
+        assert _german_issues(analyze_module, text) == []
+
+    def test_person_who_must_keeps_findings(self, analyze_module):
+        issues = _german_issues(analyze_module, "Der Benutzer muss die Straße kennen.")
+        assert issues == ['Eszett: "Straße": in der Schweiz "Strasse" schreiben']
+
+    def test_english_shall_is_not_a_german_requirement(self, analyze_module):
+        issues = _german_issues(analyze_module, "Die Straße shall bleiben.")
+        assert issues == ['Eszett: "Straße": in der Schweiz "Strasse" schreiben']
+
+
 class TestGermanDocumentMessages:
     """The document-wide checks speak the language of the text."""
 
