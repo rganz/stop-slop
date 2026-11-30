@@ -582,8 +582,12 @@ def _glossary_entry(sentence: str, match) -> bool:
     return not rest_of_line.strip() and not re.match(r"\s*(?:[-+*]|\d+[.)])\s", sentence)
 
 
-def _document_issues(shown: list[str], kinds: list[str]) -> dict[int, list[str]]:
-    """Issues that need the whole document: bold-label openers and repeated sentences."""
+def _document_issues(shown: list[str], kinds: list[str], prof) -> dict[int, list[str]]:
+    """Issues that need the whole document: bold-label openers and repeated sentences.
+
+    The profile words the messages: BOLD_LABEL_MESSAGE takes {label},
+    REPEAT_MESSAGE takes {sentence}.
+    """
     issues: dict[int, list[str]] = {}
     prose = [idx for idx, kind in enumerate(kinds) if kind == "prose"]
 
@@ -593,9 +597,7 @@ def _document_issues(shown: list[str], kinds: list[str]) -> dict[int, list[str]]
     ]
     if len(labels) >= BOLD_LABEL_MIN:
         for idx, label in labels:
-            issues.setdefault(idx, []).append(
-                f"Bold label opener: \"{label}\": write the sentence without the field name"
-            )
+            issues.setdefault(idx, []).append(prof.BOLD_LABEL_MESSAGE.format(label=label))
 
     # Compared on the original text: code, hashes and paths distinguish log
     # lines that share a template once masked.
@@ -606,7 +608,7 @@ def _document_issues(shown: list[str], kinds: list[str]) -> dict[int, list[str]]
             continue
         for earlier, other in seen:
             if len(words & other) / len(words | other) >= REPEAT_JACCARD:
-                issues.setdefault(idx, []).append(f"Repeats sentence {earlier + 1}: say it once")
+                issues.setdefault(idx, []).append(prof.REPEAT_MESSAGE.format(sentence=earlier + 1))
                 break
         seen.append((idx, words))
     return issues
@@ -676,6 +678,7 @@ class Document:
     sentence_lengths: list[int]
     sentence_tokens: list[list] = field(default_factory=list)
     spacy_lemmas: dict = field(default_factory=dict)
+    variant: str | None = None
 
 
 def _empty_result(prof) -> dict:
@@ -748,20 +751,34 @@ def resolve_language(language: str, text: str = "") -> str:
     return detect_language(text) if language == "auto" else language
 
 
-def analyze_text(text: str, language: str = "auto") -> dict:
+def _resolve_variant(prof, variant: str) -> str | None:
+    """The variant for a profile that has variants, else None."""
+    variants = getattr(prof, "VARIANTS", ())
+    if not variants:
+        return None
+    if variant not in variants:
+        raise ValueError(f"no variant {variant!r} for {prof.NAME}; use one of {', '.join(variants)}")
+    return variant
+
+
+def analyze_text(text: str, language: str = "auto", variant: str = "ch") -> dict:
     """Analyze text and return a metrics dictionary.
 
-    language is "auto" or one of LANGUAGES. The result names the language
-    whose profile checked the text.
+    language is "auto" or one of LANGUAGES. variant is the national standard
+    for a language that has more than one (German: "ch" or "de"); other
+    languages ignore it. The result names the language whose profile checked
+    the text, and the variant, or None.
     """
     language = resolve_language(language, text)
     prof = profile(language)
+    variant = _resolve_variant(prof, variant)
     raw_text = text
     text = raw_text.strip()
     if not text:
-        return {**_empty_result(prof), "language": language}
+        return {**_empty_result(prof), "language": language, "variant": variant}
 
     doc, spans = _read_document(text, raw_text, prof.WORD_RE)
+    doc.variant = variant
     parse_text, originals = _parse_text(text)
     spacy_data = _spacy_analyze(parse_text, load_model(prof.MODEL))
     spacy_data["doc"].user_data["originals"] = originals
@@ -770,7 +787,7 @@ def analyze_text(text: str, language: str = "auto") -> dict:
 
     findings = _apply_block_kinds(prof.findings(doc), doc.kinds, prof.HEADING_ISSUE_PREFIXES)
     by_line = {finding["line"]: finding for finding in findings}
-    for idx, issues in _document_issues(doc.shown, doc.kinds).items():
+    for idx, issues in _document_issues(doc.shown, doc.kinds, prof).items():
         if idx + 1 in by_line:
             by_line[idx + 1]["issues"].extend(issues)
         else:
@@ -804,6 +821,7 @@ def analyze_text(text: str, language: str = "auto") -> dict:
         "findings": findings,
         "mtld": _compute_mtld(doc.words, doc.prose_text),
         "language": language,
+        "variant": variant,
     }
     return result
 

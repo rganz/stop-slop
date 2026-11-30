@@ -1733,6 +1733,138 @@ class TestGermanDetection:
         assert "does not look like English" not in proc.stdout
 
 
+def _german_issues(analyze_module, text, variant="ch"):
+    result = analyze_module.analyze_text(text, language="de", variant=variant)
+    return [issue for finding in result["findings"] for issue in finding["issues"]]
+
+
+class TestVariant:
+    """German text follows the Swiss standard (ch) unless the variant is de."""
+
+    def test_german_defaults_to_swiss(self, analyze_module):
+        assert analyze_module.analyze_text(GERMAN_TEXT)["variant"] == "ch"
+
+    def test_variant_for_germany(self, analyze_module):
+        assert analyze_module.analyze_text(GERMAN_TEXT, variant="de")["variant"] == "de"
+
+    def test_english_has_no_variant(self, analyze_module):
+        assert analyze_module.analyze_text("The cache fills on the first request.")["variant"] is None
+
+    def test_unknown_variant_is_rejected(self, analyze_module):
+        with pytest.raises(ValueError, match="'at'"):
+            analyze_module.analyze_text(GERMAN_TEXT, variant="at")
+
+    def test_cli_takes_the_variant(self):
+        proc = subprocess.run(
+            [sys.executable, TOOL, "--json", "--variant", "de"],
+            input="Die Straße ist gesperrt, und der Umweg dauert eine Stunde.",
+            capture_output=True, text=True, encoding="utf-8", timeout=120,
+        )
+        assert proc.returncode == 0, proc.stderr[-400:]
+        data = json.loads(proc.stdout)
+        assert data["variant"] == "de"
+        assert data["findings"] == []
+
+
+class TestGermanDocumentMessages:
+    """The document-wide checks speak the language of the text."""
+
+    def test_bold_labels_in_german(self, analyze_module):
+        text = "**Ursache:** Der Cache war leer.\n\n**Lösung:** Wir füllen ihn beim Start."
+        assert _german_issues(analyze_module, text) == [
+            'Fetter Feldname: "**Ursache:**": den Satz ohne Feldnamen schreiben',
+            'Fetter Feldname: "**Lösung:**": den Satz ohne Feldnamen schreiben',
+        ]
+
+    def test_repeated_sentence_in_german(self, analyze_module):
+        text = (
+            "Der Import läuft jede Nacht um zwei Uhr. Danach prüft das Team die Liste. "
+            "Der Import läuft jede Nacht um zwei Uhr."
+        )
+        assert _german_issues(analyze_module, text) == ["Wiederholt Satz 1: einmal sagen genügt"]
+
+
+class TestSwissEszett:
+    """ch: "ß" is always "ss" in Switzerland. A character check, so no calibration."""
+
+    def test_eszett_flagged_with_the_swiss_spelling(self, analyze_module):
+        issues = _german_issues(analyze_module, "Die Straße ist gesperrt, also nehmen wir den Umweg.")
+        assert issues == ['Eszett: "Straße": in der Schweiz "Strasse" schreiben']
+
+    def test_each_word_once(self, analyze_module):
+        issues = _german_issues(analyze_module, "Das große Paket kommt, weil die große Lieferung groß ist.")
+        assert issues == [
+            'Eszett: "große": in der Schweiz "grosse" schreiben',
+            'Eszett: "groß": in der Schweiz "gross" schreiben',
+        ]
+
+    def test_germany_keeps_eszett(self, analyze_module):
+        assert _german_issues(analyze_module, "Die Straße ist gesperrt.", variant="de") == []
+
+    @pytest.mark.parametrize("text", [
+        "Der Schalter `--maß` setzt die Einheit für den Export.",
+        "Der Kunde schrieb „Die Straße ist gesperrt“ ins Ticket.",
+        "Die Strasse ist gesperrt, also nehmen wir den Umweg.",
+    ])
+    def test_code_quotes_and_ss_not_flagged(self, analyze_module, text):
+        assert not [i for i in _german_issues(analyze_module, text) if i.startswith("Eszett")]
+
+    def test_heading_keeps_the_finding(self, analyze_module):
+        issues = _german_issues(analyze_module, "## Grüße aus Bern\n\nDer Text folgt hier.")
+        assert issues == ['Eszett: "Grüße": in der Schweiz "Grüsse" schreiben']
+
+
+class TestSwissQuotes:
+    """ch house rule: straight quotes, never „…“ or Guillemets."""
+
+    @pytest.mark.parametrize("text,quote", [
+        ("Er nannte es „fertig“, obwohl Tests fehlten.", "„…“"),
+        ("Er nannte es «fertig», obwohl Tests fehlten.", "«…»"),
+        ("Er nannte es ‹fertig›, obwohl Tests fehlten.", "‹…›"),
+        ("Er nannte es »fertig«, obwohl Tests fehlten.", "»…«"),
+    ])
+    def test_typographic_quotes_flagged(self, analyze_module, text, quote):
+        issues = _german_issues(analyze_module, text)
+        assert issues == [f'Anführungszeichen: {quote}: gerade Anführungszeichen "…" verwenden']
+
+    @pytest.mark.parametrize("text", [
+        'Er nannte es "fertig", obwohl Tests fehlten.',
+        "Der Wert steht in `„x“` im Code.",
+        "Das ist Röbis Laptop, und er gehört der Firma.",
+    ])
+    def test_straight_quotes_code_and_apostrophes_not_flagged(self, analyze_module, text):
+        assert not [i for i in _german_issues(analyze_module, text) if i.startswith("Anführungszeichen")]
+
+    def test_germany_keeps_german_quotes(self, analyze_module):
+        assert _german_issues(analyze_module, "Er nannte es „fertig“.", variant="de") == []
+
+
+class TestSwissThousands:
+    """ch: thousands take an apostrophe (1'000), not a point (1.000)."""
+
+    @pytest.mark.parametrize("text,number,swiss", [
+        ("Die Datenbank hat 1.000 Einträge.", "1.000", "1'000"),
+        ("Das Budget beträgt 12.500.000 Franken.", "12.500.000", "12'500'000"),
+    ])
+    def test_point_separator_flagged(self, analyze_module, text, number, swiss):
+        issues = _german_issues(analyze_module, text)
+        assert issues == [f'Tausendertrennzeichen: "{number}": in der Schweiz "{swiss}" schreiben']
+
+    @pytest.mark.parametrize("text", [
+        "Die Datenbank hat 1'000 Einträge.",
+        "Der Kaffee kostet 4.50 Franken.",
+        "Der Vertrag gilt ab 30.03.2022 für ein Jahr.",
+        "Der Server hat die Adresse 192.168.100.1 im Netz.",
+        "Die Abfrage dauert 0.125 Sekunden.",
+        "Wir setzen Version 2.100 ein.",
+    ])
+    def test_other_numbers_not_flagged(self, analyze_module, text):
+        assert not [i for i in _german_issues(analyze_module, text) if i.startswith("Tausender")]
+
+    def test_germany_keeps_the_point(self, analyze_module):
+        assert _german_issues(analyze_module, "Die Datenbank hat 1.000 Einträge.", variant="de") == []
+
+
 class TestLanguageCheck:
     """Issue #3 item 4: non-English text must not come back looking clean."""
 

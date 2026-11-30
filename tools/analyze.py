@@ -271,6 +271,8 @@ def main():
     parser.add_argument("--file", type=str, help="Read from file instead of stdin")
     parser.add_argument("--lang", choices=("auto",) + LANGUAGES, default="auto",
                         help="Language of the text (default: auto)")
+    parser.add_argument("--variant", choices=("ch", "de"), default="ch",
+                        help="Standard for German text: ch (Switzerland, default) or de (Germany)")
     args = parser.parse_args()
 
     # Markdown is UTF-8. Without this, Windows Python before 3.15 reads and
@@ -304,7 +306,7 @@ def main():
         print(_missing_deps_banner(), file=sys.stderr)
         sys.exit(3)
 
-    result = analyze_text(text, language=args.lang)
+    result = analyze_text(text, language=args.lang, variant=args.variant)
 
     if args.json:
         print(json.dumps(result, indent=2))

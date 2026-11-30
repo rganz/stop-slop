@@ -28,6 +28,9 @@ from slopcore import (
 NAME = "en"
 MODEL = "en_core_web_sm"
 WORD_RE = ASCII_WORD_RE
+# Messages of the document-wide checks in slopcore.
+BOLD_LABEL_MESSAGE = 'Bold label opener: "{label}": write the sentence without the field name'
+REPEAT_MESSAGE = "Repeats sentence {sentence}: say it once"
 
 
 # --- AI vocabulary list (Kobak et al. 2025, arXiv:2406.07016) ---
