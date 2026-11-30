@@ -206,7 +206,8 @@ TELLS = [
      "streichen"),
     ("Kontrastreflex", r"\bnicht nur\b[^.!?]*\bsondern auch\b", "die Aussage direkt machen"),
     ("Konnektor am Satzanfang",
-     r"^(?:Darüber hinaus|Des Weiteren|Zudem|Ferner|Überdies|Nichtsdestotrotz|Zusätzlich|Ausserdem|Außerdem)\b",
+     r"^(?:Darüber hinaus|Des Weiteren|Zudem|Ferner|Überdies|Nichtsdestotrotz|Zusätzlich(?! zu)|Ausserdem"
+     r"|Außerdem)\b",
      "streichen oder den Zusammenhang nennen"),
     ("Kopula umgangen",
      r"\b(?:dient|dienen|diente|dienten|fungiert|fungieren|fungierte|fungierten) als\b"
@@ -239,9 +240,12 @@ PLACEHOLDER_RE = re.compile(
     r"|\bTT\.MM\.JJJJ\b|\b20\d\d-XX-XX\b|\bhier Details ergänzen\b"
 )
 
-# Checks whose hits are real often enough to report each one (2 of 3 or
-# better on the calibration corpus). The changelog records each rate.
-CALIBRATED: set[str] = set()
+# Checks whose hits are real often enough to report each one: 2 of 3 or
+# better on the calibration corpus, over at least 10 labeled hits, because a
+# handful of hits can't show a rate. The changelog records each rate.
+# Konnektor am Satzanfang 188 of 199, etwa als Beispiel 35 of 36, Wort aus
+# Deutschland 88 of 105 (labeled 2026-11-30).
+CALIBRATED: set[str] = {"Konnektor am Satzanfang", "etwa als Beispiel", "Wort aus Deutschland"}
 
 _TELL_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in TELLS]
 _SWISS_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in SWISS_LOOKUPS]

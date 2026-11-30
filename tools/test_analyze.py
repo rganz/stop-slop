@@ -1895,6 +1895,7 @@ class TestGermanTells:
         "Das Team spielte am Freitag Fussball.",
         "Der Kunde wünscht nicht nur eine Offerte.",
         "Wir prüfen darüber hinaus nichts.",
+        "Zusätzlich zur Miete fallen Nebenkosten an.",
         "Die Firma dient ihren Kunden seit 1990.",
         "Das Diagramm stellt die Abläufe dar, die wir messen.",
         "Insgesamt kostet das Projekt 40'000 Franken.",
@@ -1947,6 +1948,33 @@ class TestSwissLookups:
         assert result["german_tell_examples"]["Wort aus Deutschland"] == [
             'Wort aus Deutschland: "Urlaub": in der Schweiz "Ferien"'
         ]
+
+
+class TestCalibratedGermanChecks:
+    """Checks that met the bar on the calibration corpus add findings; the rest stay metrics."""
+
+    @pytest.mark.parametrize("text,issue", [
+        ("Darüber hinaus prüft der Job die Zahlen.",
+         'Konnektor am Satzanfang: "Darüber hinaus": streichen oder den Zusammenhang nennen'),
+        ("Wir bauen einen Endpoint, etwa für den Export der Rechnungen.",
+         'etwa als Beispiel: "etwa": "z.B." schreiben'),
+        ("Sie ist bis Montag im Urlaub.", 'Wort aus Deutschland: "Urlaub": in der Schweiz "Ferien"'),
+    ])
+    def test_calibrated_check_is_a_finding(self, analyze_module, text, issue):
+        assert _german_issues(analyze_module, text) == [issue]
+
+    @pytest.mark.parametrize("text", [
+        "Das System ist nicht nur schnell, sondern auch zuverlässig.",
+        "Die Tabelle dient als Grundlage für den Bericht.",
+        "Das Modul spielt eine zentrale Rolle im Abrechnungsprozess.",
+        "Das Salär wird am 25. ausbezahlt.",
+    ])
+    def test_uncalibrated_check_is_only_counted(self, analyze_module, text):
+        assert _german_issues(analyze_module, text) == []
+        assert _tells(analyze_module, text)
+
+    def test_germany_words_only_for_ch(self, analyze_module):
+        assert _german_issues(analyze_module, "Sie ist bis Montag im Urlaub.", variant="de") == []
 
 
 class TestGermanExactTells:

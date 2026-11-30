@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased (1.9.0-rganz, analyzer part)
+
+### Added
+- `tools/profile_de.py` checks German text. With `--lang auto`, a text with more German than English function words goes to it, and other languages still go to English with its warning. Code, link targets and quotes don't count, so German quoted in an English sentence stays English. German words keep their umlauts in word counts.
+- `--variant` and `analyze_text(variant=...)` set the standard for German text: `ch` (Switzerland, the default) or `de` (Germany). The JSON names it under `variant`, which is `null` for English.
+- Three `ch` checks match exact characters, so the spec exempts them from calibration. `Eszett` flags "ß" and gives the Swiss spelling. `Anführungszeichen` flags „…“, «…», ‹…› and curly quotes, after the owner's rule of straight quotes. `Tausendertrennzeichen` flags 1.000 instead of 1'000. On the calibration corpus, Swiss texts by people have no "ß" and one point separator ("7.400 Quadratmeter"). AI drafts written without a Swiss hint have "ß" 106 times, and those with one only once.
+- German word lookups count in the `german_tells` metric, with up to three examples per check in `german_tell_examples`. The tells follow the pattern catalog of LOGIN's vermenschlichen. The `ch` lookups follow the owner's rules on "Salär", on "etwa" before an example, and on words from Germany where Switzerland has its own form. A lookup adds findings only when at least 2 of 3 of its hits on the corpus are real, over at least 10 labeled hits. Three checks meet that bar: `Konnektor am Satzanfang` (188 of 199), `etwa als Beispiel` (35 of 36) and `Wort aus Deutschland` (88 of 105, the misses are names and German legal terms). "nicht nur …, sondern auch" reached 2 of 12, so it stays a metric. The other tells had fewer than 10 hits, because the AI drafts are encyclopedia articles written from facts.
+- Placeholders ("[Datum einfügen]", "TT.MM.JJJJ") and chatbot debris add findings at once, because they match exact strings. The debris pattern moved to `slopcore`, since it doesn't depend on the language.
+- German sentences don't end at an ordinal ("am 3. Mai"), a single letter ("z. B.") or a common abbreviation ("Fr.", "Nr.", "Art.", "Mio."), or before a lowercase word.
+- German requirement lines are "Das System muss …" and "Wenn …, soll die Anwendung …": a system as the subject of "muss", "soll" or "darf". This is narrower than the spec's "muss" and "soll". German prose uses "muss" often, and every line with it would lose all its findings.
+- German readability as metrics: `flesch_amstad` and `wiener_sachtextformel`, from a textstat instance set to German, so the English metrics stay English. Also `german_stopword_share`.
+- The bold-label and repeated-sentence findings speak the language of the text.
+- The calibration corpus has 293 Swiss texts by people (99,142 words), 108 texts from Germany (90,610 words) and 120 AI drafts by Sonnet and Opus paired with Swiss texts (42,167 words). The Swiss texts come from Wikipedia, ch.ch and federal offices, IT Magazine and Lobos4 code comments. Texts by people were written before 2022-12-01. The corpus stays outside this repo.
+
+### Changed
+- The dependency check and banner cover `de_core_news_sm`, and the script header installs it.
+- The analyzer masks German quotes („…“, «…») like English ones. In English text with such quotes, the stop-word share now leaves the quoted words out. Every other value of 48 English inputs is the same as in 1.8.0.
+- The dependency-banner tests read stderr as UTF-8, so they also pass on Python 3.12.
+
 ## 2026-11-30
 
 ### Changed
