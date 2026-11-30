@@ -21,7 +21,7 @@ except Exception:  # the entry script reports missing dependencies
     LexicalRichness = None
 
 # Languages that have a profile module. "auto" picks one of them.
-LANGUAGES = ("en",)
+LANGUAGES = ("en", "de")
 
 # Leading markdown decoration, stripped before the sentence-start anchors run.
 # The consuming skill lints markdown, where "- You're absolutely right" and
@@ -91,7 +91,8 @@ BARE_URL_RE = re.compile(r"https?://[^\s<>]*[^\s<>.,;:!?)\]]")
 # writing "load-bearing". Single quotes stay, because ' and ’ are also
 # apostrophes. The length cap keeps an unmatched quote from blanking a line.
 # The reader still reads a quoted word, so length metrics keep it.
-QUOTED_RE = re.compile(r'"[^"\n]{1,200}"|“[^”\n]{1,200}”')
+# German quotes („…“, «…») count too.
+QUOTED_RE = re.compile(r'"[^"\n]{1,200}"|“[^”\n]{1,200}”|„[^“”\n]{1,200}[“”]|«[^»\n]{1,200}»')
 
 # Requirement lines follow a mandated template (EARS "shall" clauses, criteria
 # with an ID such as "C1-5:"), so style findings on them cannot be acted on.
@@ -128,7 +129,7 @@ def _blank_quote(match) -> str:
     ends the sentence, and blanking it would merge two sentences.
     """
     quoted = match.group(0)
-    end = re.search(r"[.!?]+(?=[\"”]$)", quoted)
+    end = re.search(r"[.!?]+(?=[\"”“»]$)", quoted)
     if not end:
         return " " * len(quoted)
     return " " * end.start() + end.group(0) + " " * (len(quoted) - end.end())
@@ -288,9 +289,15 @@ def _paragraph_ids(text: str, sentence_spans: list[dict]) -> list[int]:
     return [bisect.bisect_right(breaks, span["start"]) for span in sentence_spans]
 
 
-def _word_tokenize(text: str) -> list[str]:
+# Words as the English profile counts them. A profile for a language with
+# other letters ("Größe") sets its own WORD_RE.
+ASCII_WORD_RE = re.compile(r"[a-z]+(?:[-'][a-z]+)*")
+LETTER_WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
+
+
+def _word_tokenize(text: str, word_re: re.Pattern = ASCII_WORD_RE) -> list[str]:
     """Simple whitespace + punctuation tokenizer."""
-    return re.findall(r"[a-z]+(?:[-'][a-z]+)*", text.lower())
+    return word_re.findall(text.lower())
 
 
 def _compute_burstiness(sentence_lengths: list[int]) -> float:
@@ -693,7 +700,7 @@ def _empty_result(prof) -> dict:
     }
 
 
-def _read_document(text: str, raw_text: str) -> tuple[Document, list[dict]]:
+def _read_document(text: str, raw_text: str, word_re: re.Pattern) -> tuple[Document, list[dict]]:
     """Mask, split and count a stripped text, before the parse. Also returns the sentence spans."""
     # Inline code, link targets, URLs and quoted text become spaces, so offsets still line up.
     masked = _mask_non_prose(text)
@@ -712,17 +719,33 @@ def _read_document(text: str, raw_text: str) -> tuple[Document, list[dict]]:
         shown=[text[span["start"]:span["end"]] for span in spans],
         kinds=[span["kind"] for span in spans],
         paragraph_ids=_paragraph_ids(text, spans),
-        words=_word_tokenize(prose_text),
+        words=_word_tokenize(prose_text, word_re),
         prose_text=prose_text,
         read_text=read_text,
-        read_word_count=len(_word_tokenize(read_text)),
-        sentence_lengths=[len(_word_tokenize(s)) for s in read_sentences],
+        read_word_count=len(_word_tokenize(read_text, word_re)),
+        sentence_lengths=[len(_word_tokenize(s, word_re)) for s in read_sentences],
     ), spans
 
 
-def resolve_language(language: str) -> str:
-    """The language that "auto" stands for, or the language as given."""
-    return LANGUAGES[0] if language == "auto" else language
+def detect_language(text: str) -> str:
+    """German when the prose has more German than English function words, else English.
+
+    Code, link targets and quotes don't count, so German quoted in an English
+    sentence stays English. A text in another language goes to English, whose
+    profile warns that the text does not look like English.
+    """
+    from spacy.lang.de.stop_words import STOP_WORDS as GERMAN
+    from spacy.lang.en.stop_words import STOP_WORDS as ENGLISH
+
+    words = LETTER_WORD_RE.findall(_mask_non_prose(text).lower())
+    german = sum(1 for word in words if word in GERMAN and word not in ENGLISH)
+    english = sum(1 for word in words if word in ENGLISH and word not in GERMAN)
+    return "de" if german > english else "en"
+
+
+def resolve_language(language: str, text: str = "") -> str:
+    """The language that "auto" stands for in this text, or the language as given."""
+    return detect_language(text) if language == "auto" else language
 
 
 def analyze_text(text: str, language: str = "auto") -> dict:
@@ -731,14 +754,14 @@ def analyze_text(text: str, language: str = "auto") -> dict:
     language is "auto" or one of LANGUAGES. The result names the language
     whose profile checked the text.
     """
-    language = resolve_language(language)
+    language = resolve_language(language, text)
     prof = profile(language)
     raw_text = text
     text = raw_text.strip()
     if not text:
         return {**_empty_result(prof), "language": language}
 
-    doc, spans = _read_document(text, raw_text)
+    doc, spans = _read_document(text, raw_text, prof.WORD_RE)
     parse_text, originals = _parse_text(text)
     spacy_data = _spacy_analyze(parse_text, load_model(prof.MODEL))
     spacy_data["doc"].user_data["originals"] = originals

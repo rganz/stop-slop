@@ -1668,22 +1668,87 @@ class TestLanguageOption:
         assert "fr" in proc.stderr
 
 
+FRENCH_TEXT = (
+    "Le système vérifie chaque demande avant de la transmettre au serveur. Si la "
+    "vérification échoue, il renvoie une erreur et enregistre la cause dans le journal. "
+    "Les administrateurs peuvent ensuite consulter ce journal pour corriger la configuration."
+)
+
+
+class TestGermanDetection:
+    """auto picks the German profile for German prose, and English for the rest."""
+
+    def test_german_text_is_german(self, analyze_module):
+        assert analyze_module.analyze_text(GERMAN_TEXT)["language"] == "de"
+
+    def test_short_german_text_is_german(self, analyze_module):
+        result = analyze_module.analyze_text("Die Lösung ist schnell und zuverlässig.")
+        assert result["language"] == "de"
+
+    def test_german_prose_with_english_terms_is_german(self, analyze_module):
+        text = (
+            "Der Build läuft auf dem Runner und pusht das Image in die Registry. "
+            "Danach startet `docker compose up -d` die Services, und der Health Check "
+            "meldet, ob die API antwortet."
+        )
+        assert analyze_module.analyze_text(text)["language"] == "de"
+
+    def test_english_prose_quoting_german_is_english(self, analyze_module):
+        text = (
+            "The customer wrote \"Die Rechnung ist falsch\" in the ticket, and the "
+            "support team forwarded it to us on Monday because the totals did not match."
+        )
+        assert analyze_module.analyze_text(text)["language"] == "en"
+
+    def test_other_language_falls_back_to_english_with_warning(self, analyze_module):
+        result = analyze_module.analyze_text(FRENCH_TEXT)
+        assert result["language"] == "en"
+        assert "does not look like English" in result["language_warning"]
+
+    def test_explicit_german_matches_auto(self, analyze_module):
+        assert analyze_module.analyze_text(GERMAN_TEXT, language="de") == analyze_module.analyze_text(GERMAN_TEXT)
+
+    def test_empty_text_with_german(self, analyze_module):
+        assert analyze_module.analyze_text("  ", language="de")["language"] == "de"
+
+    def test_german_words_keep_umlauts(self, analyze_module):
+        result = analyze_module.analyze_text("Die Größe der Lösung ändert sich nie.", language="de")
+        assert result["word_count"] == 7
+
+    def test_cli_takes_german(self):
+        proc = subprocess.run(
+            [sys.executable, TOOL, "--json", "--lang", "de"],
+            input=GERMAN_TEXT, capture_output=True, text=True, encoding="utf-8", timeout=120,
+        )
+        assert proc.returncode == 0, proc.stderr[-400:]
+        assert json.loads(proc.stdout)["language"] == "de"
+
+    @pytest.mark.parametrize("flag", [[], ["--findings"]])
+    def test_cli_prints_german_reports(self, flag):
+        proc = subprocess.run(
+            [sys.executable, TOOL, "--lang", "de", *flag],
+            input=GERMAN_TEXT, capture_output=True, text=True, encoding="utf-8", timeout=120,
+        )
+        assert proc.returncode == 0, proc.stderr[-400:]
+        assert "does not look like English" not in proc.stdout
+
+
 class TestLanguageCheck:
     """Issue #3 item 4: non-English text must not come back looking clean."""
 
     def test_compact_output_warns_before_no_findings(self, analyze_module):
-        output = analyze_module._format_findings(analyze_module.analyze_text(GERMAN_TEXT))
+        output = analyze_module._format_findings(analyze_module.analyze_text(FRENCH_TEXT))
         assert output.splitlines()[0].startswith("Warning: The text does not look like English")
         assert output.splitlines()[-1] == "No findings."
 
-    def test_german_text_warned(self, analyze_module):
-        result = analyze_module.analyze_text(GERMAN_TEXT)
+    def test_german_text_warned_when_checked_as_english(self, analyze_module):
+        result = analyze_module.analyze_text(GERMAN_TEXT, language="en")
         assert result["word_count"] >= 30
         assert result["english_stopword_share"] < 0.10
         assert "does not look like English" in result["language_warning"]
 
     def test_human_output_leads_with_warning(self, analyze_module):
-        output = analyze_module._format_human(analyze_module.analyze_text(GERMAN_TEXT))
+        output = analyze_module._format_human(analyze_module.analyze_text(FRENCH_TEXT))
         assert output.splitlines()[2].startswith("⚠ The text does not look like English")
 
     @pytest.mark.parametrize("text", [AI_TEXT, HUMAN_TEXT])
@@ -1691,7 +1756,7 @@ class TestLanguageCheck:
         assert analyze_module.analyze_text(text)["language_warning"] is None
 
     def test_short_text_not_judged(self, analyze_module):
-        result = analyze_module.analyze_text("Die Lösung ist schnell und zuverlässig.")
+        result = analyze_module.analyze_text("Die Lösung ist schnell und zuverlässig.", language="en")
         assert result["language_warning"] is None
 
     def test_empty_input_has_language_keys(self, analyze_module):
@@ -2169,7 +2234,7 @@ class TestCLI:
 class TestMissingDependencies:
     """C3-1 - a missing dependency stops the CLI with a banner and exit 3."""
 
-    @pytest.mark.parametrize("module", ["spacy", "en_core_web_sm", "textstat", "lexicalrichness"])
+    @pytest.mark.parametrize("module", ["spacy", "en_core_web_sm", "de_core_news_sm", "textstat", "lexicalrichness"])
     @pytest.mark.parametrize("mode", [["--json"], []], ids=["json", "human"])
     def test_banner_and_exit_3(self, tmp_path, module, mode):
         shim = tmp_path / module
@@ -2178,7 +2243,7 @@ class TestMissingDependencies:
         env = dict(os.environ, PYTHONPATH=str(tmp_path))
         proc = subprocess.run(
             [sys.executable, TOOL, *mode],
-            input=AI_TEXT, capture_output=True, text=True, timeout=60, env=env,
+            input=AI_TEXT, capture_output=True, text=True, encoding="utf-8", timeout=60, env=env,
         )
         assert proc.returncode == 3, f"stdout: {proc.stdout[:200]!r} stderr: {proc.stderr!r}"
         assert proc.stdout == ""
@@ -2198,7 +2263,7 @@ class TestMissingDependencies:
         env = dict(os.environ, PYTHONPATH=str(tmp_path))
         proc = subprocess.run(
             [sys.executable, TOOL, "--json"],
-            input=AI_TEXT, capture_output=True, text=True, timeout=60, env=env,
+            input=AI_TEXT, capture_output=True, text=True, encoding="utf-8", timeout=60, env=env,
         )
         assert proc.returncode == 3, f"stdout: {proc.stdout[:200]!r} stderr: {proc.stderr[-400:]!r}"
         assert proc.stdout == ""

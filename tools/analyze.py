@@ -6,6 +6,7 @@
 #   "spacy>=3.8.0,<3.9",
 #   "lexicalrichness>=0.5.0",
 #   "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+#   "de_core_news_sm @ https://github.com/explosion/spacy-models/releases/download/de_core_news_sm-3.8.0/de_core_news_sm-3.8.0-py3-none-any.whl",
 # ]
 # ///
 """AI slop detector — analyzes text for common AI-generated writing patterns.
@@ -89,6 +90,58 @@ def _format_human(result: dict) -> str:
     ttr_flag = " ⚠ AI-like (repetitive vocabulary)" if ttr < 0.4 and result["word_count"] > 20 else ""
     lines.append(f"TTR:                 {ttr:.3f}{ttr_flag}")
 
+    if result.get("language") == "en":
+        lines += _english_metric_lines(result)
+    else:
+        lines += _german_metric_lines(result)
+
+    lines.append("")
+
+    # Sentence stats
+    lines.append(
+        f"Sentence lengths: mean={result.get('sentence_length_mean', 0):.1f}, "
+        f"stdev={result.get('sentence_length_stdev', 0):.1f}, "
+        f"min={result.get('sentence_length_min', 0)}, "
+        f"max={result.get('sentence_length_max', 0)}"
+    )
+    lines.append("")
+
+    # Findings
+    findings = result["findings"]
+    if findings:
+        lines.append(f"── Findings ({len(findings)} sentences flagged) ──\n")
+        for f in findings:
+            lines.append(f"  [{f['line']}] {f['sentence']}")
+            for issue in f["issues"]:
+                lines.append(f"      → {issue}")
+            lines.append("")
+    else:
+        lines.append("No per-sentence findings. Text looks clean.\n")
+
+    visual_findings = result.get("visual_findings") or []
+    if visual_findings:
+        lines.append(f"── Visual findings ({len(visual_findings)} flagged) ──\n")
+        for finding in visual_findings:
+            lines.append(f"  [{finding['line']}] {finding['issue']}")
+        lines.append("")
+
+    return "\n".join(lines)
+
+
+def _german_metric_lines(result: dict) -> list[str]:
+    """The metrics of the German profile."""
+    lines = []
+    for key, label in (("mtld", "MTLD"), ("hapax_ratio", "Hapax ratio"), ("yules_k", "Yule's K")):
+        if result.get(key) is not None:
+            lines.append(f"{label + ':':21}{result[key]:.3f}")
+    lines.append(f"Em dashes:           {result.get('em_dash_count', 0)}")
+    lines.append(f"Spaced dashes:       {result.get('spaced_dash_count', 0)}")
+    return lines
+
+
+def _english_metric_lines(result: dict) -> list[str]:
+    """The metrics of the English profile, with their thresholds."""
+    lines = []
     density = result["ai_vocabulary_density"]
     d_flag = " ⚠ High AI vocabulary density" if density > 10 else ""
     lines.append(f"AI vocab density:    {density:.1f}/1000 words{d_flag}")
@@ -177,38 +230,7 @@ def _format_human(result: dict) -> str:
     if markers:
         rendered = ", ".join(f"{k}×{v}" for k, v in sorted(markers.items()))
         lines.append(f"Signature markers:   {rendered}")
-
-    lines.append("")
-
-    # Sentence stats
-    lines.append(
-        f"Sentence lengths: mean={result.get('sentence_length_mean', 0):.1f}, "
-        f"stdev={result.get('sentence_length_stdev', 0):.1f}, "
-        f"min={result.get('sentence_length_min', 0)}, "
-        f"max={result.get('sentence_length_max', 0)}"
-    )
-    lines.append("")
-
-    # Findings
-    findings = result["findings"]
-    if findings:
-        lines.append(f"── Findings ({len(findings)} sentences flagged) ──\n")
-        for f in findings:
-            lines.append(f"  [{f['line']}] {f['sentence']}")
-            for issue in f["issues"]:
-                lines.append(f"      → {issue}")
-            lines.append("")
-    else:
-        lines.append("No per-sentence findings. Text looks clean.\n")
-
-    visual_findings = result.get("visual_findings") or []
-    if visual_findings:
-        lines.append(f"── Visual findings ({len(visual_findings)} flagged) ──\n")
-        for finding in visual_findings:
-            lines.append(f"  [{finding['line']}] {finding['issue']}")
-        lines.append("")
-
-    return "\n".join(lines)
+    return lines
 
 
 def _format_findings(result: dict) -> str:
@@ -228,9 +250,11 @@ def _missing_deps_banner() -> str:
     lines += [f"  ✗ {name}: {type(exc).__name__}: {exc}" for name, exc in _missing_deps]
     lines += [
         "",
-        "  The analyzer needs spaCy with en_core_web_sm, textstat and lexicalrichness.",
+        "  The analyzer needs spaCy with en_core_web_sm and de_core_news_sm, textstat",
+        "  and lexicalrichness.",
         "  Fix with uv (zero setup): brew install uv, then run tools/slopometer",
-        "  Fix with pip: pip install -r tools/requirements.txt && python -m spacy download en_core_web_sm",
+        "  Fix with pip: pip install -r tools/requirements.txt, then",
+        "  python -m spacy download en_core_web_sm && python -m spacy download de_core_news_sm",
         rule,
     ]
     return "\n".join(lines)
@@ -271,7 +295,7 @@ def main():
     if not _missing_deps:
         # A model can import and still fail to load, for example one built
         # for another spaCy version. Load the one in use before analyzing.
-        model = slopcore.profile(slopcore.resolve_language(args.lang)).MODEL
+        model = slopcore.profile(slopcore.resolve_language(args.lang, text)).MODEL
         try:
             slopcore.load_model(model)
         except Exception as exc:

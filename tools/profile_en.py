@@ -14,6 +14,7 @@ except Exception:  # the entry script reports missing dependencies
     textstat = None
 
 from slopcore import (
+    ASCII_WORD_RE,
     CITATION_RE,
     INLINE_CODE_RE,
     MARKDOWN_PREFIX_RE,
@@ -26,6 +27,7 @@ from slopcore import (
 
 NAME = "en"
 MODEL = "en_core_web_sm"
+WORD_RE = ASCII_WORD_RE
 
 
 # --- AI vocabulary list (Kobak et al. 2025, arXiv:2406.07016) ---
