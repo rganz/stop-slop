@@ -1618,6 +1618,56 @@ GERMAN_TEXT = (
 )
 
 
+class TestLanguageOption:
+    """The language option picks the profile that checks the text."""
+
+    def test_result_names_the_language(self, analyze_module):
+        result = analyze_module.analyze_text("The cache fills on the first request.")
+        assert result["language"] == "en"
+
+    def test_empty_text_names_the_language(self, analyze_module):
+        assert analyze_module.analyze_text("   ")["language"] == "en"
+
+    def test_language_without_profile_is_rejected(self, analyze_module):
+        with pytest.raises(ValueError, match="'fr'"):
+            analyze_module.analyze_text("Le cache se remplit.", language="fr")
+
+    def test_explicit_english_matches_auto(self, analyze_module):
+        text = "Studies show that the robust cache fills on the first request."
+        assert analyze_module.analyze_text(text, language="en") == analyze_module.analyze_text(text)
+
+    def test_cli_takes_the_language(self):
+        proc = subprocess.run(
+            [sys.executable, TOOL, "--json", "--lang", "en"],
+            input="The cache fills on the first request.", capture_output=True, text=True, timeout=120,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert json.loads(proc.stdout)["language"] == "en"
+
+    def test_cli_reads_a_utf8_file(self, tmp_path):
+        """--file reads UTF-8 on every platform, not the Windows code page."""
+        path = tmp_path / "note.md"
+        path.write_text("The cache — it fills on “first” use.\n", encoding="utf-8")
+        # PYTHONUTF8=0 gives the locale default of Python 3.14 and older,
+        # which the script still supports. Python 3.15 defaults to UTF-8.
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONIOENCODING"}
+        env["PYTHONUTF8"] = "0"
+        proc = subprocess.run(
+            [sys.executable, TOOL, "--json", "--file", str(path)],
+            capture_output=True, text=True, encoding="utf-8", timeout=120, env=env,
+        )
+        assert proc.returncode == 0, proc.stderr[-400:]
+        assert json.loads(proc.stdout)["em_dash_count"] == 1
+
+    def test_cli_rejects_a_language_without_profile(self):
+        proc = subprocess.run(
+            [sys.executable, TOOL, "--json", "--lang", "fr"],
+            input="Le cache se remplit.", capture_output=True, text=True, timeout=120,
+        )
+        assert proc.returncode == 2
+        assert "fr" in proc.stderr
+
+
 class TestLanguageCheck:
     """Issue #3 item 4: non-English text must not come back looking clean."""
 
@@ -1921,13 +1971,14 @@ class TestSpacySinglePass:
 
     def test_spacy_single_pass(self, analyze_module, monkeypatch):
         calls = {"n": 0}
-        real = analyze_module._nlp
+        core = analyze_module.slopcore
+        real = core.load_model("en_core_web_sm")
 
         def counting(text):
             calls["n"] += 1
             return real(text)
 
-        monkeypatch.setattr(analyze_module, "_nlp", counting)
+        monkeypatch.setitem(core._models, "en_core_web_sm", counting)
         analyze_module.analyze_text(AI_TEXT)
         assert calls["n"] == 1, f"expected 1 spaCy call, got {calls['n']}"
 
@@ -2136,6 +2187,22 @@ class TestMissingDependencies:
         assert "brew install uv" in proc.stderr
         assert "python -m spacy download en_core_web_sm" in proc.stderr
         assert len(proc.stderr.strip().splitlines()) >= 4
+
+    def test_model_that_fails_to_load(self, tmp_path):
+        """A model that imports but cannot load also stops with the banner."""
+        shim = tmp_path / "en_core_web_sm"
+        shim.mkdir()
+        (shim / "__init__.py").write_text(
+            "def load(**overrides):\n    raise OSError('test shim: model files broken')\n"
+        )
+        env = dict(os.environ, PYTHONPATH=str(tmp_path))
+        proc = subprocess.run(
+            [sys.executable, TOOL, "--json"],
+            input=AI_TEXT, capture_output=True, text=True, timeout=60, env=env,
+        )
+        assert proc.returncode == 3, f"stdout: {proc.stdout[:200]!r} stderr: {proc.stderr[-400:]!r}"
+        assert proc.stdout == ""
+        assert "test shim: model files broken" in proc.stderr
 
 
 # ---------------------------------------------------------------------------

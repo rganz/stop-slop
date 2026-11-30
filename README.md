@@ -67,6 +67,7 @@ tools/slopometer --file README.md --findings
 
 `--findings` prints at most 10 findings, one per line: `S3` is the third prose sentence, `L12` is source line 12 for a visual finding. `--json` prints every metric and finding: each entry in `findings[]` has `line` (the sentence number), `sentence` (an excerpt) and `issues[]`, and each entry in `visual_findings[]` has `line` (the source line), `kind` and `issue`.
 Requirement lines (EARS "shall" clauses, IDs such as `C1-5:`) get no findings, and headings get only word-choice findings.
+`--lang` sets the language of the text. English (`en`) is the only one so far, and `auto`, the default, picks it. The JSON names the language under `language`.
 
 The wrapper handles Python dependencies through uv. Without uv, it uses Python with the [required packages](tools/requirements.txt) and spaCy's `en_core_web_sm` model.
 Missing dependencies stop the analyzer with exit code 3; it produces no report.

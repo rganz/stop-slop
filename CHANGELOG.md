@@ -2,12 +2,20 @@
 
 ## 2026-11-30
 
+### Changed
+- Version 1.8.0-rganz splits the analyzer for more languages, as `docs/spec-german.md` plans. `tools/slopcore.py` holds what needs no word list: masking, sentence and paragraph splitting, the spaCy parse, visuals, document-wide checks and the metrics without a lexicon. `tools/profile_en.py` holds the English word lists, patterns, checks, thresholds and messages. `tools/analyze.py` stays the script that the slopometer runs. I compared the JSON before and after the split on 55 Markdown files from local repos and five edge inputs. Every value is the same, apart from the new `language` key. The order of the keys changed: the English metrics now follow the shared ones.
+- spaCy models load on first use, so only the profile in use loads one. The dependency check imports each model package, which is cheap. The CLI then loads the model in use before the analysis. A model that imports but cannot load still stops it with exit code 3, for example a model built for another spaCy version.
+- `references/contrastive-framing-research.md` and `references/phrases.md` point to the module that holds the code now.
+- `analyze_text()` takes `language` ("auto" or "en"), and the CLI takes `--lang`. The result names the language under `language`. A language without a profile raises `ValueError`, or exits with code 2 on the CLI.
+- `TestSpacySinglePass` counts calls through the model cache in `slopcore`, because the model is no longer a variable of `analyze.py`.
+
 ### Added
 - Version 1.7.1-rganz ports the tell that Wikipedia's Signs of AI writing added in November 2026 as WP:ITSHAPESDISCUSSIONS. `tools/analyze.py` flags `Discussion claim`: a topic that "shaped conversations about", "sparked a broader debate", "prompted broader reflection" or "raises profound philosophical questions", with no participant named. A citation in the sentence exempts it. It also flags `Wider-whole claim` for "forms part of the wider", which the same page added under superficial analyses. On 503 English Markdown files from local repos, neither check fired, so they cost nothing on technical writing. `references/phrases.md` describes both under Discussion Claims.
 - Three tells from the same page that the fork never covered. `Media-coverage claim` flags notability told through coverage ("has been featured in various national publications", "received widespread media attention"). `Online-presence claim` flags "an active social media presence" and "a strong digital presence". `Chatbot artifact` flags citation and wrapper debris from ChatGPT, Copilot, Gemini, Grok, DeepSeek and Perplexity (`utm_source=chatgpt.com`, `:contentReference[oaicite:0]`, `[cite: 1]`, `[web:1]`, `:::writing{`), after the Markup subpage and the provider table in LOGIN's vermenschlichen. It reads link targets and skips inline code. None of the three fired on the same 503 files. `references/phrases.md` has Notability Claims and a debris table under Chat Leftovers.
 - `CLAUDE.md` asks for a check of the external sources before each release. `GLOSSARY.md` defines the terms of the planned German skill, and `docs/spec-german.md` specifies it.
 
 ### Fixed
+- Version 1.8.0-rganz reads `--file` as UTF-8 and writes UTF-8. On Windows, Python 3.14 and older used the code page, so a closing curly quote stopped the analyzer with UnicodeDecodeError, and em dashes counted as 0.
 - The wrapper tests run on Windows. They called `tools/slopometer` directly, which Windows cannot execute, so three tests failed with WinError 193. They now run it through Git Bash, as Claude Code does on Windows, and keep the full environment there, because uv needs the system variables. The python3-fallback case is skipped on Windows, because hiding uv needs symlinks, and those need admin rights.
 
 ## 2026-11-29

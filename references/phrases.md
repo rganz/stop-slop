@@ -463,7 +463,7 @@ Words that appear far more often in AI-generated text than human-written text. F
 
 **Rule:** If your text uses more than 2 words from this list in a single paragraph, rewrite. Each one alone is a mild signal; clustered, they scream "AI."
 
-`tools/analyze.py` flags three different words from these tables or its tier-2 list (`AI_TIER2_WORDS`) in one paragraph as `Buzzword cluster`. A word repeated counts once, so "the key ... each key" is not a cluster.
+`tools/analyze.py` flags three different words from these tables or its tier-2 list (`AI_TIER2_WORDS` in `tools/profile_en.py`) in one paragraph as `Buzzword cluster`. A word repeated counts once, so "the key ... each key" is not a cluster.
 
 ### Practitioner-Reported Buzzwords
 

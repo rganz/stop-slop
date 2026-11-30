@@ -48,9 +48,9 @@ The analyzer has two relevant regex families:
 - `NEGATIVE_PARALLELISM_RES` recognizes several copular corrections, "not just", and "not only" frames.
 - `DEFENSIVE_NEGATION_RES` recognizes selected comma-led negation tails, including completeness denials.
 
-`_generate_findings` reports these within individual sentences. A negative-parallelism match suppresses defensive-negation reporting for the entire sentence. There is no dedicated contrast count or rate. The tool accepts text through stdin or a file; it has no conversation-history input. [Analyzer pattern definitions and finding generation](../tools/analyze.py)
+`_generate_findings` reports these within individual sentences. A negative-parallelism match suppresses defensive-negation reporting for the entire sentence. There is no dedicated contrast count or rate. The tool accepts text through stdin or a file; it has no conversation-history input. [Analyzer pattern definitions and finding generation](../tools/profile_en.py)
 
-The analyzer already parses the masked document once with spaCy and maps its tokens to Markdown-aware sentence spans. Dependency-based checks can reuse this pass. Code fences and table rows are excluded from prose sentence spans; inline code and URLs are masked. Any extension should retain these boundaries. [Analyzer preprocessing, `_spacy_analyze`, and `_tokens_by_sentence`](../tools/analyze.py)
+The analyzer already parses the masked document once with spaCy and maps its tokens to Markdown-aware sentence spans. Dependency-based checks can reuse this pass. Code fences and table rows are excluded from prose sentence spans; inline code and URLs are masked. Any extension should retain these boundaries. [Analyzer preprocessing, `_spacy_analyze`, and `_tokens_by_sentence`](../tools/slopcore.py)
 
 ### Observed coverage
 
@@ -72,7 +72,7 @@ A local probe passed 16 short inputs through `tools/slopometer --json`, producin
 | "Use TCP rather than UDP when ordering matters." | None |
 | "Do not mix bleach with ammonia." | None |
 
-The last copular regex excludes a fixed list of subject pronouns after "but". Changing "we" to "the release" bypasses that guard. This is a concrete limitation of the current concessive filter. Additive frames and factual scope limitations also receive advice to discard content, even though deletion can lose meaning. [Patterns](../tools/analyze.py), [existing positive and negative controls](../tools/test_analyze.py)
+The last copular regex excludes a fixed list of subject pronouns after "but". Changing "we" to "the release" bypasses that guard. This is a concrete limitation of the current concessive filter. Additive frames and factual scope limitations also receive advice to discard content, even though deletion can lose meaning. [Patterns](../tools/profile_en.py), [existing positive and negative controls](../tools/test_analyze.py)
 
 ## Detection options
 
