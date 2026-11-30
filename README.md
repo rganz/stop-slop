@@ -67,7 +67,7 @@ tools/slopometer --file README.md --findings
 
 `--findings` prints at most 10 findings, one per line: `S3` is the third prose sentence, `L12` is source line 12 for a visual finding. `--json` prints every metric and finding: each entry in `findings[]` has `line` (the sentence number), `sentence` (an excerpt) and `issues[]`, and each entry in `visual_findings[]` has `line` (the source line), `kind` and `issue`.
 Requirement lines (EARS "shall" clauses, IDs such as `C1-5:`) get no findings, and headings get only word-choice findings.
-`--lang` sets the language of the text: English (`en`) or German (`de`). With `auto`, the default, a text with more German than English function words is German, and anything else is English. `--variant` sets the standard for German text: `ch` (Switzerland, the default) or `de` (Germany). The JSON names both under `language` and `variant`. The German checks are still being built, see [the German spec](docs/spec-german.md).
+`--lang` sets the language of the text: English (`en`) or German (`de`). With `auto`, the default, a text with more German than English function words is German, and anything else is English. `--variant` sets the standard for German text: `ch` (Switzerland, the default) or `de` (Germany). The JSON names both under `language` and `variant`. The German checks are still being built. [The German spec](docs/spec-german.md) lists what is planned.
 
 The wrapper handles Python dependencies through uv. Without uv, it uses Python with the [required packages](tools/requirements.txt) and spaCy's `en_core_web_sm` and `de_core_news_sm` models.
 Missing dependencies stop the analyzer with exit code 3; it produces no report.

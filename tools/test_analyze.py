@@ -1700,6 +1700,13 @@ class TestGermanDetection:
         )
         assert analyze_module.analyze_text(text)["language"] == "en"
 
+    def test_english_prose_quoting_german_in_reversed_guillemets_is_english(self, analyze_module):
+        text = (
+            "The customer wrote »Die Rechnung ist falsch und die Mahnung kam zu früh« in the ticket, "
+            "and support forwarded it on Monday."
+        )
+        assert analyze_module.analyze_text(text)["language"] == "en"
+
     def test_other_language_falls_back_to_english_with_warning(self, analyze_module):
         result = analyze_module.analyze_text(FRENCH_TEXT)
         assert result["language"] == "en"
@@ -1787,6 +1794,8 @@ class TestGermanSentences:
         "Der Server startete neu. Die Daten blieben erhalten.",
         "Wir zählten 2022 genau 145. Im Jahr darauf waren es mehr.",
         "Der Import ist fertig! Morgen folgt der Export.",
+        "Wir zählten 12. Danach kam niemand mehr.",
+        "Er wählte Variante B. Danach lief alles.",
     ])
     def test_two_sentences(self, analyze_module, text):
         assert analyze_module.analyze_text(text, language="de")["sentence_count"] == 2
@@ -1802,6 +1811,13 @@ class TestGermanRequirementLines:
     ])
     def test_requirement_without_findings(self, analyze_module, text):
         assert _german_issues(analyze_module, text) == []
+
+    def test_requirement_with_other_system_nouns(self, analyze_module):
+        assert _german_issues(analyze_module, "Der Server muss die Straße sperren, wenn der Monat endet.") == []
+
+    def test_must_later_in_a_prose_block_keeps_findings(self, analyze_module):
+        text = "Der Bericht ist fertig. Die Anwendung muss danach neu starten, weil die Straße gesperrt ist."
+        assert _german_issues(analyze_module, text) == ['Eszett: "Straße": in der Schweiz "Strasse" schreiben']
 
     def test_person_who_must_keeps_findings(self, analyze_module):
         issues = _german_issues(analyze_module, "Der Benutzer muss die Straße kennen.")
@@ -1950,18 +1966,8 @@ class TestSwissLookups:
         ]
 
 
-class TestCalibratedGermanChecks:
-    """Checks that met the bar on the calibration corpus add findings; the rest stay metrics."""
-
-    @pytest.mark.parametrize("text,issue", [
-        ("Darüber hinaus prüft der Job die Zahlen.",
-         'Konnektor am Satzanfang: "Darüber hinaus": streichen oder den Zusammenhang nennen'),
-        ("Wir bauen einen Endpoint, etwa für den Export der Rechnungen.",
-         'etwa als Beispiel: "etwa": "z.B." schreiben'),
-        ("Sie ist bis Montag im Urlaub.", 'Wort aus Deutschland: "Urlaub": in der Schweiz "Ferien"'),
-    ])
-    def test_calibrated_check_is_a_finding(self, analyze_module, text, issue):
-        assert _german_issues(analyze_module, text) == [issue]
+class TestUncalibratedGermanTells:
+    """Tells under the calibration bar count in german_tells but add no finding."""
 
     @pytest.mark.parametrize("text", [
         "Das System ist nicht nur schnell, sondern auch zuverlässig.",
@@ -1973,21 +1979,92 @@ class TestCalibratedGermanChecks:
         assert _german_issues(analyze_module, text) == []
         assert _tells(analyze_module, text)
 
-    def test_germany_words_only_for_ch(self, analyze_module):
+
+class TestGermanConnectorOpener:
+    """Calibrated: 188 of 199 corpus matches real."""
+
+    def test_connector_is_a_finding(self, analyze_module):
+        assert _german_issues(analyze_module, "Darüber hinaus prüft der Job die Zahlen.") == [
+            'Konnektor am Satzanfang: "Darüber hinaus": streichen oder den Zusammenhang nennen'
+        ]
+
+    def test_preposition_zusaetzlich_zu_is_not_a_connector(self, analyze_module):
+        """Real false positive from the calibration corpus."""
+        assert _german_issues(analyze_module, "Zusätzlich zur Miete fallen Nebenkosten an.") == []
+
+
+class TestSwissEtwaExample:
+    """Calibrated: 35 of 36 corpus matches real."""
+
+    def test_etwa_before_example_is_a_finding(self, analyze_module):
+        assert _german_issues(analyze_module, "Wir bauen einen Endpoint, etwa für den Export der Rechnungen.") == [
+            'etwa als Beispiel: "etwa": "z.B." schreiben'
+        ]
+
+
+class TestSwissGermanyWords:
+    """Calibrated: 88 of 105 corpus matches real. The misses were names and German legal terms."""
+
+    def test_germany_word_is_a_finding(self, analyze_module):
+        assert _german_issues(analyze_module, "Sie ist bis Montag im Urlaub.") == [
+            'Wort aus Deutschland: "Urlaub": in der Schweiz "Ferien"'
+        ]
+
+    def test_only_for_ch(self, analyze_module):
         assert _german_issues(analyze_module, "Sie ist bis Montag im Urlaub.", variant="de") == []
 
-
-class TestGermanExactTells:
-    """Placeholders and chatbot debris match exact strings, so they add findings at once."""
-
-    @pytest.mark.parametrize("text,label", [
-        ("Bitte bis [Datum einfügen] antworten.", "Platzhalter"),
-        ("Der Vertrag gilt ab TT.MM.JJJJ für alle Kunden.", "Platzhalter"),
-        ("Quelle: https://example.org/a?utm_source=chatgpt.com steht unten.", "Chatbot-Artefakt"),
+    @pytest.mark.parametrize("text", [
+        "Er arbeitete am Rudolf-Virchow-Krankenhaus in Berlin.",
+        "Die Deutsche Krankenhausgesellschaft vertritt die Träger.",
+        "Der Gehalt an Zucker ist zu hoch.",
     ])
-    def test_exact_tell_is_a_finding(self, analyze_module, text, label):
-        issues = _german_issues(analyze_module, text)
-        assert [i for i in issues if i.startswith(label + ":")]
+    def test_names_and_other_meanings_not_flagged(self, analyze_module, text):
+        """Real false positives from the calibration corpus, and "Gehalt" as content."""
+        assert not [i for i in _german_issues(analyze_module, text) if i.startswith("Wort aus Deutschland")]
+
+
+class TestGermanPlaceholders:
+    """Placeholders match exact strings, so they add findings without calibration."""
+
+    @pytest.mark.parametrize("text", [
+        "Bitte bis [Datum einfügen] antworten.",
+        "Der Vertrag gilt ab TT.MM.JJJJ für alle Kunden.",
+    ])
+    def test_placeholder_is_a_finding(self, analyze_module, text):
+        assert [i for i in _german_issues(analyze_module, text) if i.startswith("Platzhalter:")]
+
+
+class TestGermanChatArtifacts:
+    """Chatbot debris matches exact strings, so it adds findings without calibration."""
+
+    def test_debris_is_a_finding(self, analyze_module):
+        text = "Quelle: https://example.org/a?utm_source=chatgpt.com steht unten."
+        assert [i for i in _german_issues(analyze_module, text) if i.startswith("Chatbot-Artefakt:")]
+
+
+class TestSwissMoney:
+    """ch: Franken and Rappen are separated by a point (CHF 12.50)."""
+
+    @pytest.mark.parametrize("text,amount,swiss", [
+        ("Das Abo kostet CHF 12,50 pro Monat.", "CHF 12,50", "CHF 12.50"),
+        ("Das Abo kostet 12,50 Franken pro Monat.", "12,50 Franken", "12.50 Franken"),
+        ("Der Umbau kostet Fr. 1'250,80 insgesamt.", "Fr. 1'250,80", "Fr. 1'250.80"),
+    ])
+    def test_comma_in_amount_flagged(self, analyze_module, text, amount, swiss):
+        assert _german_issues(analyze_module, text) == [
+            f'Geldbetrag: "{amount}": in der Schweiz "{swiss}" schreiben'
+        ]
+
+    @pytest.mark.parametrize("text", [
+        "Das Abo kostet CHF 12.50 pro Monat.",
+        "Die Quote stieg auf 3,5 Prozent.",
+        "Das Abo kostet 12 Franken pro Monat.",
+    ])
+    def test_swiss_amounts_and_other_numbers_not_flagged(self, analyze_module, text):
+        assert not [i for i in _german_issues(analyze_module, text) if i.startswith("Geldbetrag")]
+
+    def test_germany_keeps_the_comma(self, analyze_module):
+        assert _german_issues(analyze_module, "Das Abo kostet 12,50 Euro.", variant="de") == []
 
 
 class TestGermanDocumentMessages:
@@ -2069,6 +2146,7 @@ class TestSwissThousands:
     @pytest.mark.parametrize("text,number,swiss", [
         ("Die Datenbank hat 1.000 Einträge.", "1.000", "1'000"),
         ("Das Budget beträgt 12.500.000 Franken.", "12.500.000", "12'500'000"),
+        ("Die Lizenz kostet 1.234,50 Euro im Jahr.", "1.234", "1'234"),
     ])
     def test_point_separator_flagged(self, analyze_module, text, number, swiss):
         issues = _german_issues(analyze_module, text)

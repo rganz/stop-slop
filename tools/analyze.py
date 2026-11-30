@@ -275,7 +275,8 @@ def main():
     parser.add_argument("--file", type=str, help="Read from file instead of stdin")
     parser.add_argument("--lang", choices=("auto",) + LANGUAGES, default="auto",
                         help="Language of the text (default: auto)")
-    parser.add_argument("--variant", choices=("ch", "de"), default="ch",
+    variants = tuple(dict.fromkeys(v for lang in LANGUAGES for v in getattr(slopcore.profile(lang), "VARIANTS", ())))
+    parser.add_argument("--variant", choices=variants, default=None,
                         help="Standard for German text: ch (Switzerland, default) or de (Germany)")
     args = parser.parse_args()
 

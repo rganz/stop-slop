@@ -32,27 +32,41 @@ VARIANTS = ("ch", "de")
 # EARS: "Das System muss ...", "Wenn ..., soll die Anwendung ...". A person who
 # must do something ("Der Benutzer muss ...") is prose, because "muss" is too
 # common in German prose to exempt every line with it.
-_SYSTEMS = r"(?:System|Software|Anwendung|Applikation|Komponente|Dienst|Service|Modul|Schnittstelle|API)"
+# The template opens the block, like the EARS forms: "Das System muss ..." or
+# "Wenn ..., soll die Anwendung ...". "muss" later in a prose block is prose.
+_SYSTEMS = (
+    r"(?:System|Software|Anwendung|Applikation|Komponente|Dienst|Service|Modul|Schnittstelle|API"
+    r"|Server|Backend|Frontend|Plattform|Programm|Datenbank|Job|App)"
+)
 REQUIREMENT_RE = re.compile(
-    rf"\b(?:das|die|der|den)\s+{_SYSTEMS}\s+(?:muss|soll|darf)\b"
-    rf"|\b(?:muss|soll|darf)\s+(?:das|die|der)\s+{_SYSTEMS}\b",
-    re.IGNORECASE,
+    rf"^(?:Das|Die|Der)\s+{_SYSTEMS}\s+(?:muss|soll|darf)\b"
+    rf"|^(?:Wenn|Falls|Sobald|Solange|Während)\b[^.!?\n]*,\s*(?:muss|soll|darf)\s+(?:das|die|der)\s+{_SYSTEMS}\b"
 )
 
-# A point after an ordinal ("am 3. Mai", "im 19. Jahrhundert"), a single
-# letter ("z. B.") or a common abbreviation ends no sentence, and neither
-# does a point before a lowercase word. "usw." and "etc." often end a
-# sentence, so they split.
+# A point after a common abbreviation ("z. B.", "Fr.", "Art.") ends no
+# sentence, and neither does a point before a lowercase word. A number with a
+# point is an ordinal only before a month or a word that counts ("am 3. Mai",
+# "im 19. Jahrhundert"); "Wir zählten 12. Danach ..." is two sentences.
+# "usw." and "etc." often end a sentence, so they split.
 ABBREVIATION_END_RE = re.compile(
-    r"(?:(?<![\d.])\d{1,2}|\b[A-Za-zÄÖÜäöü]|\b(?:bzw|ca|evtl|inkl|exkl|ggf|gem|vgl|sog|resp|Nr|Fr|Dr|"
-    r"Prof|Art|Abs|Ziff|lit|Bd|Mio|Mrd|Tel|St|Hr|Fa|Kt|Std|Min|Sek|max|min|zzgl|bspw|insb)"
-    r")\.$"
+    r"(?:\b(?:z|d|u|v|i|o|s)\.|\b(?:z\.\s?B|d\.\s?h|u\.\s?a|z\.\s?T|v\.\s?a|u\.\s?U|i\.\s?d\.\s?R|o\.\s?ä"
+    r"|s\.\s?o|s\.\s?u)\.|\b(?:bzw|ca|evtl|inkl|exkl|ggf|gem|vgl|sog|resp|Nr|Fr|Dr|Prof|Art|Abs|Ziff|lit|Bd"
+    r"|Mio|Mrd|Tel|St|Hr|Fa|Kt|Std|Min|Sek|max|min|zzgl|bspw|insb)\.)$"
+)
+ORDINAL_END_RE = re.compile(r"(?<![\d.])\d{1,2}\.$")
+ORDINAL_NOUN_RE = re.compile(
+    r"(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember"
+    r"|Jahrhundert|Jahrtausend|Jahrestag|Geburtstag|Lebensjahr|Quartal|Halbjahr|Semester|Klasse|Stock"
+    r"|Platz|Rang|Runde|Liga|Auflage|Ausgabe|Kapitel|Absatz|Mal|Woche|Tag|Monat|Jahr|Etappe|Phase|Stufe"
+    r"|Version|Release|Sprint|Lauf)\b"
 )
 
 
 def keeps_sentence(before: str, after: str) -> bool:
     """True when the point at the end of before does not end the sentence."""
-    return bool(ABBREVIATION_END_RE.search(before)) or after[:1].islower()
+    if ABBREVIATION_END_RE.search(before) or after[:1].islower():
+        return True
+    return bool(ORDINAL_END_RE.search(before) and ORDINAL_NOUN_RE.match(after))
 
 
 # Messages of the document-wide checks in slopcore.
@@ -73,13 +87,18 @@ QUOTE_OPENER_RE = re.compile("[" + "".join(QUOTE_STYLES) + "]")
 # (0.125), more digits or points after it (192.168.100.1, 30.03.2022) and a
 # version number keep it out.
 THOUSANDS_POINT_RE = re.compile(
-    r"(?<![\d.,'’])(?<!Version )(?<!Release )(?<!\bv)[1-9]\d{0,2}(?:\.\d{3})+(?![.,]?\d)"
+    r"(?<![\d.,'’])(?<!Version )(?<!Release )(?<!\bv)[1-9]\d{0,2}(?:\.\d{3})+(?!\.?\d)"
+)
+# Franken and Rappen take a point (CHF 12.50), not a comma (CHF 12,50).
+_AMOUNT = r"\d{1,3}(?:['’.]\d{3})*,(?:\d{2}|–|-)"
+MONEY_COMMA_RE = re.compile(
+    rf"(?:\b(?:CHF|SFr\.|Fr\.)\s?{_AMOUNT}(?!\d))|(?<![\d'’.,]){_AMOUNT}(?!\d)\s?(?:CHF|Franken|Fr\.)"
 )
 
 # Findings that a heading keeps. Headings get only word-choice findings, and
 # spelling is word choice.
 HEADING_ISSUE_PREFIXES: tuple[str, ...] = (
-    "Eszett:", "Anführungszeichen:", "Tausendertrennzeichen:", "Salär:", "Wort aus Deutschland:",
+    "Eszett:", "Anführungszeichen:", "Tausendertrennzeichen:", "Geldbetrag:", "Wort aus Deutschland:",
     "Platzhalter:", "Chatbot-Artefakt:",
 )
 
@@ -101,6 +120,13 @@ def _quote_issues(prose: str) -> list[str]:
     found += QUOTE_OPENER_RE.findall(QUOTE_PAIR_RE.sub(" ", prose))
     styles = list(dict.fromkeys(QUOTE_STYLES[mark] for mark in found))
     return [f'Anführungszeichen: {style}: gerade Anführungszeichen "…" verwenden' for style in styles]
+
+
+def _money_issues(prose: str) -> list[str]:
+    amounts = list(dict.fromkeys(MONEY_COMMA_RE.findall(prose)))
+    return [
+        f'Geldbetrag: "{a}": in der Schweiz "{re.sub(r",(?=\d{2}|[–-])", ".", a)}" schreiben' for a in amounts
+    ]
 
 
 def _thousands_issues(prose: str) -> list[str]:
@@ -145,7 +171,7 @@ def _stopword_share(words: list[str]) -> float:
 
 
 # --- German tells and Swiss word lookups ---
-# Word lookups. Each produces findings only once at least 2 of 3 of its hits
+# Word lookups. Each produces findings only once at least 2 of 3 of its matches
 # on the calibration corpus are real (docs/spec-german.md); until then it
 # counts in the german_tells metric. The tells follow the pattern catalog of
 # LOGIN's vermenschlichen (MIT), the Swiss lookups the owner's rules.
@@ -225,7 +251,8 @@ GERMANY_WORDS = [
     (r"Einzelhandel\w*", "Detailhandel"), (r"Tarifvertr(?:ag|äge)\w*", "Gesamtarbeitsvertrag"),
     (r"Leerzeichen", "Leerschlag"), (r"etwaig\w*", "allfällig"), (r"Bereitschaftsdienst\w*", "Pikettdienst"),
     (r"Renovierung\w*", "Renovation"), (r"Reservierung\w*", "Reservation"), (r"Nominierung\w*", "Nomination"),
-    (r"recycel\w*", "rezyklieren"), (r"Sahne", "Rahm"), (r"Tüte\w*", "Sack"), (r"Gehalt(?:s|es)?", "Lohn"),
+    # "Gehalt" also means content ("der Gehalt an Zucker"), so it stays out.
+    (r"recycel\w*", "rezyklieren"), (r"Sahne", "Rahm"), (r"Tüte\w*", "Sack"),
     (r"parken|parkt|parkte|parkten|geparkt", "parkieren"), (r"binnen", "innert"),
 ]
 
@@ -240,43 +267,50 @@ PLACEHOLDER_RE = re.compile(
     r"|\bTT\.MM\.JJJJ\b|\b20\d\d-XX-XX\b|\bhier Details ergänzen\b"
 )
 
-# Checks whose hits are real often enough to report each one: 2 of 3 or
-# better on the calibration corpus, over at least 10 labeled hits, because a
-# handful of hits can't show a rate. The changelog records each rate.
+# Checks whose matches are real often enough to report each one: 2 of 3 or
+# better on the calibration corpus, over at least 10 labeled matches, because a
+# handful of matches can't show a rate. The changelog records each rate.
 # Konnektor am Satzanfang 188 of 199, etwa als Beispiel 35 of 36, Wort aus
 # Deutschland 88 of 105 (labeled 2026-11-30).
 CALIBRATED: set[str] = {"Konnektor am Satzanfang", "etwa als Beispiel", "Wort aus Deutschland"}
 
 _TELL_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in TELLS]
 _SWISS_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in SWISS_LOOKUPS]
-_GERMANY_RES = [(re.compile(rf"\b(?:{pattern})\b", re.IGNORECASE), swiss) for pattern, swiss in GERMANY_WORDS]
+# A word inside a name stays out: after a hyphen ("Rudolf-Virchow-Krankenhaus")
+# or after "Deutsche" ("Deutsche Krankenhausgesellschaft"). Both were false
+# positives on the calibration corpus.
+_GERMANY_RES = [
+    (re.compile(rf"(?<!-)(?<!Deutsche )(?<!Deutschen )\b(?:{pattern})\b", re.IGNORECASE), swiss)
+    for pattern, swiss in GERMANY_WORDS
+]
+
+
+def _lookup_matches(label: str, pattern: re.Pattern, advice: str, sentence: str) -> list[tuple[str, str]]:
+    return [(label, f'{label}: "{m.group(0).strip(" ,")}": {advice}') for m in pattern.finditer(sentence)]
 
 
 def _sentence_tells(sentence: str, variant: str | None) -> list[tuple[str, str]]:
-    """(label, message) for each lookup hit in a sentence with code and quotes masked."""
+    """(label, message) for each lookup match in a sentence with code and quotes masked."""
     sentence = MARKDOWN_PREFIX_RE.sub("", sentence.strip())
-    hits = []
+    matches = []
     for label, pattern, advice in _TELL_RES:
-        hits += [(label, f'{label}: "{m.group(0).strip(" ,")}": {advice}') for m in pattern.finditer(sentence)]
+        matches += _lookup_matches(label, pattern, advice, sentence)
     if variant == "ch":
         for label, pattern, advice in _SWISS_RES:
-            hits += [(label, f'{label}: "{m.group(0).strip(" ,")}": {advice}') for m in pattern.finditer(sentence)]
+            matches += _lookup_matches(label, pattern, advice, sentence)
         for pattern, swiss in _GERMANY_RES:
-            hits += [
-                ("Wort aus Deutschland", f'Wort aus Deutschland: "{m.group(0)}": in der Schweiz "{swiss}"')
-                for m in pattern.finditer(sentence)
-            ]
-    return hits
+            matches += _lookup_matches("Wort aus Deutschland", pattern, f'in der Schweiz "{swiss}"', sentence)
+    return matches
 
 
-def _tell_hits(doc) -> list[list[tuple[str, str]]]:
-    """Lookup hits per sentence, computed once per document. Requirement lines have none."""
-    if getattr(doc, "_tells", None) is None:
-        doc._tells = [
+def _tell_matches(doc) -> list[list[tuple[str, str]]]:
+    """Lookup matches per sentence, computed once per document. Requirement lines have none."""
+    if "tells" not in doc.profile_cache:
+        doc.profile_cache["tells"] = [
             [] if kind == "requirement" else _sentence_tells(sentence, doc.variant)
             for sentence, kind in zip(doc.sentences, doc.kinds)
         ]
-    return doc._tells
+    return doc.profile_cache["tells"]
 
 
 def _exact_issues(shown: str, sentence: str) -> list[str]:
@@ -306,8 +340,9 @@ def findings(doc) -> list[dict]:
             issues += _eszett_issues(sentence)
             issues += _quote_issues(prose)
             issues += _thousands_issues(prose)
+            issues += _money_issues(prose)
         issues += _exact_issues(doc.shown[idx], sentence)
-        issues += [message for label, message in _tell_hits(doc)[idx] if label in CALIBRATED]
+        issues += [message for label, message in _tell_matches(doc)[idx] if label in CALIBRATED]
         if issues:
             out.append({"line": idx + 1, "sentence": _excerpt(doc.shown[idx]), "issues": issues})
     return out
@@ -317,8 +352,8 @@ def metrics(doc, final_findings: list[dict]) -> dict:
     """The German metrics. final_findings are the findings after block kinds."""
     counts: dict[str, int] = {}
     examples: dict[str, list[str]] = {}
-    for hits in _tell_hits(doc):
-        for label, message in hits:
+    for matches in _tell_matches(doc):
+        for label, message in matches:
             counts[label] = counts.get(label, 0) + 1
             if len(examples.setdefault(label, [])) < 3:
                 examples[label].append(message)

@@ -103,8 +103,10 @@ BARE_URL_RE = re.compile(r"https?://[^\s<>]*[^\s<>.,;:!?)\]]")
 # writing "load-bearing". Single quotes stay, because ' and ’ are also
 # apostrophes. The length cap keeps an unmatched quote from blanking a line.
 # The reader still reads a quoted word, so length metrics keep it.
-# German quotes („…“, «…») count too.
-QUOTED_RE = re.compile(r'"[^"\n]{1,200}"|“[^”\n]{1,200}”|„[^“”\n]{1,200}[“”]|«[^»\n]{1,200}»')
+# German quotes („…“, «…», »…«) count too.
+QUOTED_RE = re.compile(
+    r'"[^"\n]{1,200}"|“[^”\n]{1,200}”|„[^“”\n]{1,200}[“”]|«[^»\n]{1,200}»|»[^«\n]{1,200}«'
+)
 
 # Requirement lines follow a mandated template (criteria with an ID such as
 # "C1-5:", or a template that each profile names in REQUIREMENT_RE), so style
@@ -141,7 +143,7 @@ def _blank_quote(match) -> str:
     ends the sentence, and blanking it would merge two sentences.
     """
     quoted = match.group(0)
-    end = re.search(r"[.!?]+(?=[\"”“»]$)", quoted)
+    end = re.search(r"[.!?]+(?=[\"”“»«]$)", quoted)
     if not end:
         return " " * len(quoted)
     return " " * end.start() + end.group(0) + " " * (len(quoted) - end.end())
@@ -259,7 +261,10 @@ def _block_kind(text: str, start: int, end: int, prof) -> str:
     if HEADING_RE.match(first_line):
         return "heading"
     body = LIST_ITEM_RE.sub("", BLOCKQUOTE_RE.sub("", first_line, count=1), count=1).lstrip()
-    if REQUIREMENT_ID_RE.match(body) or prof.REQUIREMENT_RE.search(text[start:end]):
+    # The block without its list or quote marker, so a profile can anchor
+    # its template at the start of the block.
+    block = body + text[start:end][len(first_line):]
+    if REQUIREMENT_ID_RE.match(body) or prof.REQUIREMENT_RE.search(block):
         return "requirement"
     return "prose"
 
@@ -697,6 +702,8 @@ class Document:
     sentence_tokens: list[list] = field(default_factory=list)
     spacy_lemmas: dict = field(default_factory=dict)
     variant: str | None = None
+    # Results a profile computes once and uses in both findings() and metrics().
+    profile_cache: dict = field(default_factory=dict)
 
 
 def _empty_result(prof) -> dict:
@@ -770,23 +777,25 @@ def resolve_language(language: str, text: str = "") -> str:
     return detect_language(text) if language == "auto" else language
 
 
-def _resolve_variant(prof, variant: str) -> str | None:
-    """The variant for a profile that has variants, else None."""
+def _resolve_variant(prof, variant: str | None) -> str | None:
+    """The variant for a profile that has variants, else None. None picks the profile's first."""
     variants = getattr(prof, "VARIANTS", ())
     if not variants:
         return None
+    if variant is None:
+        return variants[0]
     if variant not in variants:
         raise ValueError(f"no variant {variant!r} for {prof.NAME}; use one of {', '.join(variants)}")
     return variant
 
 
-def analyze_text(text: str, language: str = "auto", variant: str = "ch") -> dict:
+def analyze_text(text: str, language: str = "auto", variant: str | None = None) -> dict:
     """Analyze text and return a metrics dictionary.
 
     language is "auto" or one of LANGUAGES. variant is the national standard
-    for a language that has more than one (German: "ch" or "de"); other
-    languages ignore it. The result names the language whose profile checked
-    the text, and the variant, or None.
+    for a language that has more than one, from the profile's VARIANTS; None
+    picks the profile's default. Other languages ignore it. The result names
+    the language whose profile checked the text, and the variant, or None.
     """
     language = resolve_language(language, text)
     prof = profile(language)
