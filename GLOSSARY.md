@@ -16,6 +16,14 @@ _Avoid_: Swiss layer, dialect, locale
 The language-specific part of the analyzer: its word lists, patterns, checks, thresholds and messages for one language.
 _Avoid_: language pack, plugin
 
+**Core**:
+The part of the analyzer that is the same for every Language, such as sentence splitting and the metrics that need no word lists.
+_Avoid_: engine, base, framework
+
+**Requirement line**:
+A line written in a mandated requirement template. It gets no findings. Each Language profile names its own template markers, such as "shall" or "muss".
+_Avoid_: spec line, EARS line
+
 ## Analyzer output
 
 **Check**:
@@ -23,7 +31,7 @@ One rule that the analyzer tests a text against, such as long sentences or the v
 _Avoid_: rule (for the analyzer), detector
 
 **Finding**:
-A sentence that a check flags, with the sentence and a message, shown to the writer to fix.
+One check's message about one sentence or one visual, shown to the writer to fix. A sentence that fails two checks has two findings.
 _Avoid_: hit, warning, issue
 
 **Metric**:
