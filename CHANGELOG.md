@@ -7,6 +7,9 @@
 - Three tells from the same page that the fork never covered. `Media-coverage claim` flags notability told through coverage ("has been featured in various national publications", "received widespread media attention"). `Online-presence claim` flags "an active social media presence" and "a strong digital presence". `Chatbot artifact` flags citation and wrapper debris from ChatGPT, Copilot, Gemini, Grok, DeepSeek and Perplexity (`utm_source=chatgpt.com`, `:contentReference[oaicite:0]`, `[cite: 1]`, `[web:1]`, `:::writing{`), after the Markup subpage and the provider table in LOGIN's vermenschlichen. It reads link targets and skips inline code. None of the three fired on the same 503 files. `references/phrases.md` has Notability Claims and a debris table under Chat Leftovers.
 - `CLAUDE.md` asks for a check of the external sources before each release. `GLOSSARY.md` defines the terms of the planned German skill, and `docs/spec-german.md` specifies it.
 
+### Fixed
+- The wrapper tests run on Windows. They called `tools/slopometer` directly, which Windows cannot execute, so three tests failed with WinError 193. They now run it through Git Bash, as Claude Code does on Windows, and keep the full environment there, because uv needs the system variables. The python3-fallback case is skipped on Windows, because hiding uv needs symlinks, and those need admin rights.
+
 ## 2026-11-29
 
 ### Added

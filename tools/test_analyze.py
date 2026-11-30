@@ -2148,6 +2148,33 @@ import shutil
 WRAPPER = str(Path(__file__).parent / "slopometer")
 
 
+def _wrapper_cmd() -> list[str]:
+    """Return the command that runs the wrapper on this platform.
+
+    Windows cannot execute a shebang script, so Git Bash runs it there, as it
+    does when Claude Code calls the slopometer. System32's bash.exe starts WSL
+    with its own PATH, so it does not count.
+    """
+    if os.name != "nt":
+        return [WRAPPER]
+    bash = shutil.which("bash")
+    if bash is None or "system32" in bash.lower():
+        pytest.skip("Git Bash not found on PATH")
+    return [bash, WRAPPER]
+
+
+def _base_env() -> dict:
+    """Return the environment a minimal wrapper run starts from.
+
+    Windows programs such as uv need the system variables (SYSTEMROOT,
+    LOCALAPPDATA), so Windows keeps the whole environment.
+    """
+    if os.name == "nt":
+        return dict(os.environ)
+    return {"HOME": os.environ.get("HOME", "/tmp"),
+            "TMPDIR": os.environ.get("TMPDIR", "/tmp")}
+
+
 # Programs the wrapper runs besides its runner: bash for the shebang, dirname,
 # and python3 for the fallback.
 WRAPPER_TOOLS = ("bash", "dirname", "python3")
@@ -2192,16 +2219,18 @@ class TestWrapper:
     def test_emits_valid_json(self, scenario, expected_runner, skip_if_missing, tmp_path):
         if shutil.which(skip_if_missing) is None:
             pytest.skip(f"{skip_if_missing} not available")
+        if scenario == "python3-fallback" and os.name == "nt":
+            pytest.skip("hiding uv needs symlinks, which need admin rights on Windows")
 
-        env = {"HOME": os.environ.get("HOME", "/tmp"),
-               "TMPDIR": os.environ.get("TMPDIR", "/tmp")}
+        cmd = _wrapper_cmd()
+        env = _base_env()
         if scenario == "uv":
             env["PATH"] = os.environ["PATH"]
         else:
             env["PATH"] = _path_without("uv", tmp_path)
 
         proc = subprocess.run(
-            [WRAPPER, "--json"],
+            [*cmd, "--json"],
             input=AI_TEXT, capture_output=True, text=True,
             timeout=300, env=env,
         )
@@ -2232,7 +2261,7 @@ def test_wrapper_emits_clarity_and_visual_keys():
         pytest.skip("no wrapper runner available")
 
     proc = subprocess.run(
-        [WRAPPER, "--json"],
+        [*_wrapper_cmd(), "--json"],
         input=AI_TEXT, capture_output=True, text=True, timeout=300,
     )
     assert proc.returncode == 0, f"stderr: {proc.stderr}"
