@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased (1.12.1-rganz)
+## Unreleased
 
 ### Changed
 - `tools/profile_de.py` declares each German check once, in `CHECKS`: its label, whether it is exact, a Lookup or a document check, whether it runs for `ch` only, its calibration rate, whether headings keep it and its message. The pattern Lookups keep their rows in `TELLS` and `VARIANT_RULES`, which `CHECKS` takes in. `CALIBRATED`, the heading prefixes and the messages of the two document checks in the core come from it. The rates were code comments. German output doesn't change.
-- `Genitivkette` and `Langes Kompositum` keep their measured rates in `CHECKS`, 24 of 100 and 4 of 80. A Lookup reports once at least 2 of 3 of at least 10 labeled matches are real, so both stay metrics.
+- `Genitivkette`, `Nominalstil` and `Langes Kompositum` keep their measured rates in `CHECKS`, 24 of 100, 19 of 60 (from 3 nouns) and 4 of 80. A Lookup reports once at least 2 of 3 of at least 10 labeled matches are real, so all three stay metrics. The findings table in `references/de/phrasen.md` shows these rates too.
+- GLOSSARY.md names the Document check: bold field names and repeated sentences, which look at the whole text.
 
 ### Added
 - A test compares the findings table in `references/de/phrasen.md` with `CHECKS`: every check has a row, and each row shows the kind, the `ch` limit and the rate that `CHECKS` declares. It replaces the test with its own label list, which only checked that each label appears somewhere in the German catalog.

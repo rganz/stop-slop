@@ -2352,11 +2352,12 @@ def _table_kind(check) -> str:
         return "Dokumentprüfung"
     if check.kind == "exact":
         return "exakt" + ch
-    if not check.reports:
-        return "Kennzahl"
     calibration = check.calibration
+    if calibration is None:
+        return "Kennzahl"
     threshold = f"{calibration.threshold} " if calibration.threshold else ""
-    return f"kalibriert, {threshold}{calibration.real} von {calibration.labeled}{ch}"
+    rate = f"{threshold}{calibration.real} von {calibration.labeled}{ch}"
+    return f"kalibriert, {rate}" if check.reports else f"Kennzahl, {rate}"
 
 
 class TestGermanCatalogCoverage:

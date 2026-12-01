@@ -214,7 +214,7 @@ Wörter mit anderer Bedeutung: "Kollege" heisst auch Freund, "Aktion" ist ein So
 
 ## Befunde des Slopometers
 
-Der Slopometer meldet deutsche Befunde mit dem Namen der Prüfung, dem gefundenen Wort und einem Rat. Eine Prüfung ist entweder exakt (sie meldet ohne Kalibrierung), kalibriert (mindestens 2 von 3 Funden im Korpus waren echt) oder noch eine Kennzahl unter `german_lookups`, die keinen Befund erzeugt.
+Der Slopometer meldet deutsche Befunde mit dem Namen der Prüfung, dem gefundenen Wort und einem Rat. Eine Prüfung ist entweder exakt (sie meldet ohne Kalibrierung), kalibriert (mindestens 2 von 3 Funden im Korpus waren echt) oder noch eine Kennzahl unter `german_lookups`, die keinen Befund erzeugt. Steht bei einer Kennzahl eine Quote, war sie für einen Befund zu tief.
 
 | Befund | Art | Was tun |
 |---|---|---|
@@ -234,6 +234,8 @@ Der Slopometer meldet deutsche Befunde mit dem Namen der Prüfung, dem gefundene
 | Fetter Feldname | Dokumentprüfung | den Satz ohne Feldnamen schreiben |
 | Wiederholt Satz | Dokumentprüfung | einmal sagen genügt |
 | Kontrastreflex, Kopula umgangen, Bedeutung aufgebläht, Relevanz angekündigt, Werbesprache, Helferton, Debattenrahmung, Bekanntheit behauptet, Online-Präsenz, Selbstkommentar, Schlussformel, Absicherungsformel, Chatbot-Floskel, Salär, Angehängte Deutung | Kennzahl | von Hand prüfen, siehe oben |
-| Langes Kompositum, Genitivkette, Nominalstil | Kennzahl | von Hand prüfen, siehe [Strukturen](strukturen.md) |
+| Genitivkette | Kennzahl, 24 von 100 | von Hand prüfen, siehe [Strukturen](strukturen.md) |
+| Nominalstil | Kennzahl, ab 3 Nomen 19 von 60 | von Hand prüfen, siehe [Strukturen](strukturen.md) |
+| Langes Kompositum | Kennzahl, 4 von 80 | von Hand prüfen, siehe [Strukturen](strukturen.md) |
 
 Ein Befund heisst, dass du den Satz ansiehst. Trägt das Wort einen Fakt, bleibt es. Ein Konnektor, der einen Gegensatz oder eine Bedingung trägt, bleibt auch.

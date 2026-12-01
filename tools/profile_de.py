@@ -716,8 +716,8 @@ CHECKS: dict[str, Check] = {check.label: check for check in (
     Check("Genitivkette", "lookup", "auflösen", calibration=Calibration(24, 100)),
     Check("Langes Kompositum", "lookup", "{measure}, auflösen", calibration=Calibration(4, 80)),
     Check("Funktionsverbgefüge", "lookup", "das Verb nehmen", calibration=Calibration(59, 71)),
-    # About 3 in 10 matches were real at every count from 2 to 6.
-    Check("Nominalstil", "lookup", "Verben nehmen"),
+    Check("Nominalstil", "lookup", "Verben nehmen",
+          calibration=Calibration(19, 60, f"ab {NOMINAL_PER_SENTENCE} Nomen")),
     Check("Komma vor und", "lookup", "Komma streichen", ch_only=True, calibration=Calibration(98, 108)),
     # The document-wide checks in slopcore. Their messages are templates that
     # slopcore fills with {label} and {sentence}.
