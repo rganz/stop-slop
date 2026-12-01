@@ -2017,6 +2017,11 @@ class TestSwissGermanyWords:
     def test_only_for_ch(self, analyze_module):
         assert _german_issues(analyze_module, "Sie ist bis Montag im Urlaub.", variant="de") == []
 
+    def test_two_swiss_forms(self, analyze_module):
+        assert _german_issues(analyze_module, "Wir liefern binnen vier Wochen.") == [
+            'Wort aus Deutschland: "binnen": in der Schweiz "innert" oder "innerhalb"'
+        ]
+
     @pytest.mark.parametrize("text", [
         "Er arbeitete am Rudolf-Virchow-Krankenhaus in Berlin.",
         "Die Deutsche Krankenhausgesellschaft vertritt die Träger.",

@@ -148,7 +148,7 @@ Nimm das Schweizer Wort, wenn es in der Schweiz die übliche Standardform ist. S
 | Unterbrechung | Unterbruch |
 | Renovierung, Reservierung, Nominierung | Renovation, Reservation, Nomination |
 | etwaig | allfällig |
-| binnen | innert |
+| binnen | innert, innerhalb |
 | bis einschliesslich | bis und mit |
 | Anfang des Jahres, Ende des Monats | anfangs Jahr, Ende Monat |
 | Angebot (kommerziell) | Offerte |
@@ -192,6 +192,8 @@ Nimm das Schweizer Wort, wenn es in der Schweiz die übliche Standardform ist. S
 | Sahne | Rahm |
 | Eimer | Kessel |
 | Tüte | Sack |
+
+Bist du unsicher, ob ein Wort nur in Deutschland üblich ist, schau im Wiktionary nach der regionalen Angabe, z.B. "norddeutsch", "Deutschland" oder "schweizerisch". "binnen" ist dort zum Beispiel als norddeutsch markiert.
 
 Beide Formen sind richtig und bleiben, auch beim Überarbeiten: "bisher" und "bis anhin", "rasch" und "speditiv", "innerhalb" und "innert", "Beschreibung" und "Beschrieb", "zuvor" und "vorgängig".
 

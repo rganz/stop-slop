@@ -20,7 +20,7 @@ Schreib Schweizer Hochdeutsch (`ch`), ausser der Nutzer sagt, das Publikum sei i
 - Tausender mit Hochkomma (12'000), Franken und Rappen mit Punkt (CHF 1'250.50).
 - "z.B." oder "zum Beispiel" vor einem Beispiel, nie "etwa". "etwa 20 Personen" im Sinn von "ungefähr" bleibt. (Hausregel)
 - "Lohn", nie "Salär", auch in Zusammensetzungen. (Hausregel)
-- Das Schweizer Wort, wo es die übliche Form ist: Ferien, Spital, Velo, Offerte, Pendenz, Traktandum, Entscheid, innert. Streu keine Helvetismen ein, nur damit der Text schweizerisch klingt.
+- Das Schweizer Wort, wo es die übliche Form ist: Ferien, Spital, Velo, Offerte, Pendenz, Traktandum, Entscheid, innert. Streu keine Helvetismen ein, nur damit der Text schweizerisch klingt. Bist du unsicher, woher ein Wort stammt, schau im Wiktionary nach der regionalen Angabe.
 - "der Gateway", "das E-Mail", "die Limite". (Hausregel für "der Gateway")
 
 Die ganze Liste mit Grammatik, Zahlen und Wortschatz steht in [Varianten](../../references/de/phrasen.md#varianten), die Wortliste nach Sachgebiet in [Helvetismen](../../references/de/helvetismen.md). "Hausregel" heisst, dass die Regel über den Schweizer Standard hinausgeht, weil der Nutzer es so will.

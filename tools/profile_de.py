@@ -252,7 +252,8 @@ TELLS = [
 ]
 
 # Words used in Germany where Switzerland has its own standard form, from the
-# schweizer-hochdeutsch table (Wikipedia, "Liste von Helvetismen", CC BY-SA 4.0).
+# schweizer-hochdeutsch table (Wikipedia, "Liste von Helvetismen", CC BY-SA 4.0)
+# and Wiktionary's regional labels. The second item lists the Swiss forms.
 GERMANY_WORDS = [
     (r"Urlaub\w*", "Ferien"), (r"Fahrr(?:ad|äder)\w*", "Velo"), (r"Krankenh(?:aus|äuser)\w*", "Spital"),
     (r"Bürgersteig\w*", "Trottoir"), (r"Fahrkarte\w*", "Billett"), (r"Bahnsteig\w*", "Perron"),
@@ -263,7 +264,8 @@ GERMANY_WORDS = [
     (r"Renovierung\w*", "Renovation"), (r"Reservierung\w*", "Reservation"), (r"Nominierung\w*", "Nomination"),
     # "Gehalt" also means content ("der Gehalt an Zucker"), so it stays out.
     (r"recycel\w*", "rezyklieren"), (r"Sahne", "Rahm"), (r"Tüte\w*", "Sack"),
-    (r"parken|parkt|parkte|parkten|geparkt", "parkieren"), (r"binnen", "innert"),
+    # "binnen" is northern German (Wiktionary).
+    (r"parken|parkt|parkte|parkten|geparkt", "parkieren"), (r"binnen", ("innert", "innerhalb")),
 ]
 
 VARIANT_RULES = [
@@ -291,7 +293,10 @@ _VARIANT_RULE_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for lab
 # or after "Deutsche" ("Deutsche Krankenhausgesellschaft"). Both were false
 # positives on the calibration corpus.
 _GERMANY_RES = [
-    (re.compile(rf"(?<!-)(?<!Deutsche )(?<!Deutschen )\b(?:{pattern})\b", re.IGNORECASE), swiss)
+    (
+        re.compile(rf"(?<!-)(?<!Deutsche )(?<!Deutschen )\b(?:{pattern})\b", re.IGNORECASE),
+        " oder ".join(f'"{form}"' for form in ((swiss,) if isinstance(swiss, str) else swiss)),
+    )
     for pattern, swiss in GERMANY_WORDS
 ]
 
@@ -310,7 +315,7 @@ def _sentence_tells(sentence: str, variant: str | None) -> list[tuple[str, str]]
         for label, pattern, advice in _VARIANT_RULE_RES:
             matches += _lookup_matches(label, pattern, advice, sentence)
         for pattern, swiss in _GERMANY_RES:
-            matches += _lookup_matches("Wort aus Deutschland", pattern, f'in der Schweiz "{swiss}"', sentence)
+            matches += _lookup_matches("Wort aus Deutschland", pattern, f"in der Schweiz {swiss}", sentence)
     return matches
 
 
