@@ -28,21 +28,21 @@ Die ganze Liste mit Grammatik, Zahlen und Wortschatz steht in [Varianten](../../
 ## Vor dem Schreiben
 
 1. Nimm die verlangte Grösse wörtlich. "Eine kurze Notiz" ist eine Zeile. "Nur Titel und Links" sind ein Titel und Links. Eine Grösse oder Form, die der Nutzer nennt, ist das Höchstmass. Auch die kurze Fassung sagt, was die Folge ist: was kaputtgeht, was der Leser tun muss.
-2. Notier, was der Leser braucht: die Antwort, die Änderung, den Entscheid, die Aufgabe. Lass weg, was er anderswo sieht (Diff, Code, Oberfläche, verlinktes Ticket) und was gleich bleibt. Kürz Wörter, nicht Höflichkeit und keinen Schritt, den der Leser nicht selbst ableiten kann. Ein E-Mail behält seinen Dank.
+2. Notier, was der Leser braucht: die Antwort, die Änderung, den Entscheid, die Aufgabe. Lass weg, was er anderswo sieht (Diff, Code, Oberfläche, verlinktes Ticket) und was gleich bleibt. Kürz Wörter, nicht Höflichkeit und keinen Schritt, den der Leser nicht selbst ableiten kann. Ein E-Mail behält seinen Dank. Sagt der Nutzer, was ihm am wichtigsten ist, steht das zuerst.
 3. Wähl die Form für den Kanal aus der Tabelle. Setz ein Höchstmass, einen Satz oder Punkt pro Fakt, den der Leser braucht.
-4. Wenn du in eine bestehende Datei schreibst, lies zuerst den Text um die Stelle herum. Übernimm Länge und Stil der Kommentare, Abschnitte und Begriffe.
+4. Wenn du in eine bestehende Datei schreibst, lies zuerst den Text um die Stelle herum. Übernimm Länge und Stil der Kommentare, Abschnitte und Begriffe. Bau auf dem vorhandenen Text auf und schreib keinen neuen einleitenden Absatz.
 
 | Kanal | Form | Höchstmass |
 |-------|------|------------|
 | Chat-Antwort oder Erklärung | Zuerst die Antwort, in den Worten des Lesers | 3 bis 5 Sätze, ausser er will mehr |
 | Status-Update oder "Was fehlt noch?" | Erster Satz: was es für den Leser heisst (fertig oder nicht, was er tun muss). Dann kurz der Grund | 4 Sätze |
-| Störung oder Analyse | Auswirkung und Ursache zuerst, dann die Behebung, Folgeaufgaben mit Verantwortlichen als Liste | 8 Sätze |
+| Störung oder Analyse | Auswirkung und Ursache zuerst, dann die Behebung, Folgeaufgaben mit Verantwortlichen als Liste | 8 Zeilen |
 | MR-Beschreibung | Was sich ändert und warum, ohne aufzuzählen, was der Diff zeigt, dazu höchstens 5 Punkte zum Prüfen | 2 Sätze und 5 Punkte |
-| Ticket oder Review-Kommentar | Schlichte Sätze, ab drei Fakten eine Liste, keine Überschriften und Tabellen | 6 Sätze |
+| Ticket oder Review-Kommentar | Schlichte Sätze, nach zwei Sätzen eine Liste, keine Überschriften und Tabellen | 6 Zeilen |
 | E-Mail oder Chat-Nachricht | Anrede, die Nachricht, wie es weitergeht, Dank, kurze Sätze in der Stimme des Absenders, keine Aufzählung, kein Fettdruck | 6 Sätze |
 | Code-Kommentar | Sprache und Stil der Datei, der Grund statt der Schritte | 1 bis 2 Zeilen |
 | Ergänzung in README oder Doku | Ein Satz an der Stelle, wo der Leser sucht, mit Link zur Quelle | 3 Sätze |
-| ADR oder Konzept | Die Überschriften der Vorlage, der Entscheid in einem Satz, Kontext und Folgen als Punkte | 1 Satz für den Entscheid, je 5 Punkte |
+| ADR oder Konzept | Die Überschriften der Vorlage, der Entscheid in einer Zeile, Kontext und Folgen als Punkte, Links | 1 Seite |
 | Plan | Was du hinzufügst oder änderst, nicht was bleibt | 1 Zeile pro Änderung |
 
 Commit-Meldungen sind englisch, dafür gilt stop-slop. Tabellen sind für Vergleiche mehrerer Dinge nach mehreren Merkmalen. Überschriften braucht nur ein Text, der länger als ein Bildschirm ist.
@@ -81,7 +81,7 @@ Commit-Meldungen sind englisch, dafür gilt stop-slop. Tabellen sind für Vergle
    - angehängte Partizipien: "…, wodurch die Bedeutung unterstrichen wird", "…, was zeigt, dass"
    - Absicherungs- und Beweisformeln: "ist nicht zu verwechseln mit", "Das ist kein Beweis dafür", "Verifiziert:", "Stand meines letzten Updates"
    - unbelegte Aussagen und Trends: "Studien zeigen", "Experten sind sich einig", "in den letzten Jahren"
-   - Schlussformeln und Fazit-Abschnitte: "Zusammenfassend lässt sich sagen", "Insgesamt zeigt sich"
+   - Rahmen am Anfang und am Schluss: ein erster Satz, der die Frage wiederholt, "Zusammenfassend lässt sich sagen", "Insgesamt zeigt sich"
    - Chatbot-Reste: "Gerne!", "Ich hoffe, das hilft", "Lassen Sie mich wissen", Zitierreste wie `utm_source=chatgpt.com`
    - Werbesprache: "atemberaubend", "im Herzen von", "eingebettet in"
    - ein fettes Schlagwort mit Doppelpunkt am Anfang jedes Absatzes
@@ -105,7 +105,7 @@ Wenn ein Text geprüft, gekürzt oder bereinigt werden soll:
 
 1. Überarbeite ihn. Behalt jeden Fakt, jede Zahl, jeden Namen, jeden Befehl, jeden Link und jede Anforderung. Streich Füllstoff, Wiederholungen und Dekoration. Füg keine Aussagen hinzu. Wende die Prüfungen oben an, dann die Kataloge. Manches bleibt, wie der Autor es geschrieben hat:
    - Zitate, Namen, Bezeichner und der Titel des Texts bleiben wörtlich. Andere Texte verweisen mit dem Titel auf ein Ticket oder ein Dokument. Schlag einen besseren Titel im Bericht vor.
-   - Ein Wort aus den Musterlisten bleibt, wenn es einen Fakt trägt. Streich das Wort und lies den Satz noch einmal. Sagt er jetzt weniger, behalt das Wort oder sag den Fakt schlicht.
+   - Ein Wort aus den Musterlisten bleibt, wenn es einen Fakt trägt. Streich das Wort und lies den Satz noch einmal. Sagt er jetzt weniger, behalt das Wort oder sag den Fakt schlicht. Eine Gegenüberstellung, deren verneinte Hälfte ein Fakt ist, bleibt ebenfalls: "wiederholt die Anfrage, statt sie zu verwerfen". Wer "statt" durch "und nicht" ersetzt, behält den Gegensatz und macht den Satz schlechter.
    - Was du aus dem Text nicht klären kannst, bleibt stehen: ein relatives Datum ("heute Abend"), eine Zahl ohne Einheit, ein unklares "es". Eine Vermutung über Datum, Einheit oder Ursache wäre eine neue Aussage.
    - Die Stimme des Autors bleibt. Glätte keine Mundart-Färbung, keinen persönlichen Ausdruck und keinen Humor, nur weil er nicht ins Muster passt.
 2. Vergleich die Überarbeitung mit dem Original, Fakt für Fakt. Such jede Zahl, jedes Datum, jeden Namen, jeden Bezeichner, jeden Link, jedes Zitat, jeden Entscheid und jede offene Frage des Originals in deiner Fassung. Dann lies deine Fassung auf alles, was das Original nicht sagt: eine Einheit, ein Datum, eine Ursache, eine Anzahl. Stell den Originalwortlaut überall her, wo ein Fakt fehlt, sich verändert hat oder neu ist.

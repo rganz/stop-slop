@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.10.2-rganz)
+## Unreleased (1.11.0-rganz)
 
 ### Fixed
 - `tools/requirements.txt` listed `spacy>=3.5.0` and pytest, and no spaCy models. It now lists the same packages as the PEP 723 header of `tools/analyze.py`, both model wheels included, so `pip install -r tools/requirements.txt` installs everything. The pip hints in `tools/slopometer`, the dependency banner and the README drop the `spacy download` step.
@@ -9,6 +9,10 @@
 
 ### Changed
 - The warning for text that is neither English nor German says that the analyzer checks English and German, and names `--lang de` for German. It said "English only". The English output changes only in this warning.
+- The review checklists no longer repeat the skills. `references/review.md` and `references/de/pruefung.md` drop the checks that the tell list under "After you write" in SKILL.md already names. The catalogs explain them. The `ch` checks in `pruefung.md` link to the Varianten section of `phrasen.md` instead of repeating its rules. "Melde dich, wenn" moves from `pruefung.md` to the chatbot phrases in `phrasen.md`. An opening that repeats the question moves from `pruefung.md` to the German tell list and to `strukturen.md`. The subagent blocks keep their own short rules, because subagents don't see the skill.
+- The German channel table has the English ceilings. An incident summary has 8 lines. A ticket or review comment turns to a list after two sentences and has 6 lines. An ADR or Konzept states its decision in one line, adds links and fits on 1 page. `docs/spec-german.md` says that ceilings count sentences or lines.
+- The German skill follows three rules that the English skill has. It puts first what the user says matters most. It reuses the text around an insertion instead of writing a new framing paragraph. It keeps a contrast whose negated half is a fact.
+- The English skill keeps the author's voice when it edits, as the German skill does. Its subagent block bans semicolons.
 
 ### Added
 - Tests check that copies stay equal. They compare `requirements.txt` with the PEP 723 header, the two `plugin.json` files with each other, the marketplace description with the plugin's, the eval counts in `README.md` and `evals/README.md` with `evals/evals.json`, and the default models in `evals/README.md` with `evals/copilot_eval.py`.

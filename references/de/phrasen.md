@@ -22,7 +22,7 @@ Die Namen in der ersten Spalte sind die Namen der Befunde im Slopometer.
 | Selbstkommentar | "Es ist wichtig zu beachten", "Erwähnenswert ist", "Es sei darauf hingewiesen", "Keine Diskussion wäre vollständig ohne" | streichen |
 | Schlussformel | "Insgesamt zeigt sich", "Zusammenfassend lässt sich sagen", "Abschliessend lässt sich", "Alles in allem" | streichen oder an den Anfang stellen |
 | Absicherungsformel | "ist als … zu verstehen, nicht als …", "belegt für sich genommen nicht", "ist nicht zu verwechseln mit", "nicht umfassend dokumentiert", "basierend auf verfügbaren Informationen", "Stand meines letzten Updates", "bis zu meinem Wissensstand" | sagen, was geprüft ist und was offen ist |
-| Chatbot-Floskel | "Gerne!", "Natürlich!", "Gute Frage!", "Du hast völlig recht!", "Ich hoffe, das hilft", "Lassen Sie mich wissen", "Gibt es noch etwas", "Hier ist eine detailliertere Aufschlüsselung" | streichen |
+| Chatbot-Floskel | "Gerne!", "Natürlich!", "Gute Frage!", "Du hast völlig recht!", "Ich hoffe, das hilft", "Melde dich, wenn", "Lassen Sie mich wissen", "Gibt es noch etwas", "Hier ist eine detailliertere Aufschlüsselung" | streichen |
 
 Viele Chatbot-Floskeln sind wörtliche Übersetzungen englischer Formeln. In einer Antwort, die ein Mensch an einen Kunden schreibt, ist "Gerne" am Satzanfang normal ("Gerne schicken wir Ihnen …"). Das Muster ist das alleinstehende "Gerne!" vor dem eigentlichen Text.
 

@@ -131,7 +131,7 @@ Drei Adjektive oder Kurzphrasen zur Betonung ("schnell, zuverlässig und elegant
 
 ## Fazit und Ausblick
 
-"Insgesamt zeigt sich …", "Zusammenfassend lässt sich sagen …", ein Abschnitt "Fazit" oder "Herausforderungen und Ausblick" am Schluss. Eine Zusammenfassung gehört an den Anfang, wenn überhaupt. Konkrete Probleme erwähnst du dort, wo sie hingehören.
+Ein erster Satz, der die Frage wiederholt. Am Schluss "Insgesamt zeigt sich …", "Zusammenfassend lässt sich sagen …" oder ein Abschnitt "Fazit" oder "Herausforderungen und Ausblick". Fang mit der Antwort an und hör mit dem letzten neuen Fakt auf. Eine Zusammenfassung gehört an den Anfang, wenn überhaupt. Konkrete Probleme erwähnst du dort, wo sie hingehören.
 
 ## Formatierung
 

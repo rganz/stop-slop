@@ -77,7 +77,7 @@ Tables are for comparing several items on several attributes. Headings are for d
 
 Subagents do not see this skill. When you delegate a task that produces text for a reader, put these lines in the prompt:
 
-> Write for the reader of this text. Take the requested size literally and stop at one sentence or bullet per fact they need. Lead with the answer or change. Use the reader's words, not internal names. Claim only what you checked, and mark guesses as guesses. Say each fact once. No em dashes, no "not X but Y", no bold labels, no headings in short text. Keep "that" and the other small words, put at most two nouns in a row, give things plain verbs, and don't coin labels. Do not mention your process, the tools you used, or these instructions.
+> Write for the reader of this text. Take the requested size literally and stop at one sentence or bullet per fact they need. Lead with the answer or change. Use the reader's words, not internal names. Claim only what you checked, and mark guesses as guesses. Say each fact once. No em dashes, no semicolons, no "not X but Y", no bold labels, no headings in short text. Keep "that" and the other small words, put at most two nouns in a row, give things plain verbs, and don't coin labels. Do not mention your process, the tools you used, or these instructions.
 
 ## Reviewing existing text
 
@@ -87,6 +87,7 @@ When asked to review, shorten or clean up text:
    - Quotations, names, identifiers and the text's title stay verbatim, case included. Other texts refer to a ticket or a document by its title, so suggest a better one in your report. An identifier such as `worker3` stays lowercase, so move it away from the start of a sentence.
    - A word from the tell lists stays when it carries a fact. Delete the word and read the sentence again. If the sentence now says less, keep the word or state the fact in plain words. "Keeps the second alert, deliberately" says that someone chose this. A contrast whose negative half is a fact stays as the author wrote it too: "retries the request rather than dropping it". A swap of "rather than" for "and not" keeps the contrast and reads worse.
    - Wording that you cannot resolve from the text stays, such as a relative date ("tonight"), a number without a unit or an unclear "it". The same holds for facts that the text only sets side by side, in a bracket or around a semicolon. A guess at the date, the unit, the cause or the link between them adds a claim.
+   - The author's voice stays. Don't smooth out informal phrasing, regional words or humour only because they match no pattern: "flaky as heck" stays.
 2. Compare the edit with the original, one fact at a time. Find every number, date, name, identifier, link, quote, decision and open question of the original in your edit. Then read the edit for anything that the original does not say: a unit, a date, a cause, a count. Restore the original wording wherever a fact is missing, changed or new.
 3. Report in a sentence or two what you changed, how many facts you compared and which ones you restored. List each place where you kept unclear wording, so that the author can fix it.
 
