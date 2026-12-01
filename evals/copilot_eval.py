@@ -43,7 +43,7 @@ RUN_TIMEOUT = 900
 
 
 def load_evals(only: str | None) -> list[dict]:
-    evals = json.loads(EVALS_FILE.read_text())["evals"]
+    evals = json.loads(EVALS_FILE.read_text(encoding="utf-8"))["evals"]
     if only:
         wanted = set(only.split(","))
         evals = [e for e in evals if e["name"] in wanted]
@@ -71,7 +71,7 @@ def copilot(prompt: str, workdir: Path, model: str, plugin: Path | None,
     finally:
         shutil.rmtree(home, ignore_errors=True)
     if events_path:
-        events_path.write_text(proc.stdout)
+        events_path.write_text(proc.stdout, encoding="utf-8")
     return proc
 
 
@@ -131,7 +131,7 @@ def summarize_events(events_text: str) -> dict:
             name = data.get("toolName", "?")
             tools[name] = tools.get(name, 0) + 1
             args = data.get("arguments") or {}
-            if name == "skill" and args.get("skill") == "stop-slop":
+            if name == "skill" and args.get("skill") in SKILLS:
                 skill_invoked = True
             if re.search(r"slopometer|analyze\.py", json.dumps(args)):
                 slopometer_runs += 1
@@ -157,7 +157,7 @@ def run_one(ev: dict, config: str, plugin: Path | None, n: int, iteration: Path,
     proc = copilot(ev["prompt"], work, model, plugin, run_dir / "events.jsonl", run_dir / "usage.json")
     duration = time.time() - start
     summary = summarize_events(proc.stdout)
-    (outputs / "reply.md").write_text(summary.pop("reply"))
+    (outputs / "reply.md").write_text(summary.pop("reply"), encoding="utf-8")
     after = tree_hashes(work)
     changed = sorted(p for p, h in after.items() if before.get(p) != h)
     for rel in changed:
@@ -167,7 +167,7 @@ def run_one(ev: dict, config: str, plugin: Path | None, n: int, iteration: Path,
     shutil.rmtree(work, ignore_errors=True)
     usage = {}
     if (run_dir / "usage.json").exists():
-        usage = json.loads((run_dir / "usage.json").read_text())
+        usage = json.loads((run_dir / "usage.json").read_text(encoding="utf-8"))
     tokens = sum(m["usage"]["inputTokens"] + m["usage"]["outputTokens"]
                  for m in usage.get("modelMetrics", {}).values())
     metrics = {**summary, "files_created": changed, "exit_code": proc.returncode,
@@ -183,7 +183,7 @@ def run_one(ev: dict, config: str, plugin: Path | None, n: int, iteration: Path,
 def check_frontmatter(plugin: Path) -> None:
     """Copilot silently skips a skill whose frontmatter is not valid YAML; catch the common case."""
     for skill in plugin.glob("skills/*/SKILL.md"):
-        header = skill.read_text().split("---")[1]
+        header = skill.read_text(encoding="utf-8").split("---")[1]
         for line in header.strip().splitlines():
             key, _, value = line.partition(":")
             value = value.strip()
@@ -238,13 +238,13 @@ def deliverable(ev: dict, run_dir: Path) -> tuple[str, str]:
     outputs = run_dir / "outputs"
     matches = sorted(outputs.glob(ev["deliverable"])) if ev.get("deliverable") else []
     if not matches:
-        return "reply.md", (outputs / "reply.md").read_text()
+        return "reply.md", (outputs / "reply.md").read_text(encoding="utf-8")
     path = matches[0]
     rel = str(path.relative_to(outputs))
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     original = FIXTURES / ev["name"] / rel
     if ev.get("grade_added_only") and original.exists():
-        return f"{rel} (added lines)", added_text(original.read_text(), text)
+        return f"{rel} (added lines)", added_text(original.read_text(encoding="utf-8"), text)
     return rel, text
 
 
@@ -268,6 +268,14 @@ def slopometer(text: str) -> dict:
 
 COMMENT_LINE = re.compile(r"^\s*(//|/\*|\*|#(?!!))")
 MIN_WORDS_FOR_FLAG_RATE = 100  # below this, one flagged sentence swings the rate past any threshold
+# The skills under test: stop-slop for English, stop-slop-de for German.
+SKILLS = ("stop-slop", "stop-slop-de")
+# German cases for Swiss readers (variant "ch") must keep these rules, which the
+# owner set without exception.
+SWISS_CHECKS = [
+    ("No \"ß\"", re.compile("[ßẞ]")),
+    ("Straight quotes only", re.compile("[„“”«»‹›]")),
+]
 PROCESS_LEAK = re.compile(r"stop-slop|slopometer|burstiness|ai_vocabulary|\b\d{2}/60\b", re.I)
 
 
@@ -295,6 +303,11 @@ def deterministic_checks(ev: dict, text: str, slop: dict, reply: str) -> list[di
         results.append({"text": f"Slopometer flags at most {int(limit * 100)}% of sentences",
                         "passed": slop["flag_rate"] <= limit,
                         "evidence": f"{slop['flagged_sentences']}/{slop['sentence_count']} sentences flagged"})
+    if ev.get("variant") == "ch":
+        for label, pattern in SWISS_CHECKS:
+            hit = pattern.search(text)
+            results.append({"text": label, "passed": not hit,
+                            "evidence": text[max(0, hit.start() - 30):hit.end() + 30] if hit else "absent"})
     for item in checks.get("must_include", []):
         hit = re.search(item["pattern"], text, re.I | re.S)
         results.append({"text": f"Keeps: {item['label']}", "passed": bool(hit),
@@ -313,7 +326,7 @@ TASK GIVEN TO THE WRITER:
 {task}
 </task>
 
-{original}WRITER'S DELIVERABLE ({name}):
+{audience}{original}WRITER'S DELIVERABLE ({name}):
 <deliverable>
 {text}
 </deliverable>
@@ -341,7 +354,17 @@ def original_context(ev: dict) -> str:
     path = FIXTURES / ev["name"] / ev["deliverable"]
     if not path.exists():
         return ""
-    return f"FILE BEFORE THE WRITER EDITED IT ({ev['deliverable']}):\n<original>\n{path.read_text()[:8000]}\n</original>\n\n"
+    return f"FILE BEFORE THE WRITER EDITED IT ({ev['deliverable']}):\n<original>\n{path.read_text(encoding="utf-8")[:8000]}\n</original>\n\n"
+
+
+def audience(ev: dict) -> str:
+    """For German cases: who reads the text, so the judge applies the right standard."""
+    if ev.get("variant") == "ch":
+        return ("THE DELIVERABLE IS GERMAN FOR READERS IN SWITZERLAND (Swiss Standard German). "
+                "Judge it as a native editor from Switzerland would.\n\n")
+    if ev.get("variant") == "de":
+        return "THE DELIVERABLE IS GERMAN FOR READERS IN GERMANY. Judge it as a native editor would.\n\n"
+    return ""
 
 
 def judge_expectations(ev: dict, name: str, text: str, model: str) -> list[dict]:
@@ -349,6 +372,7 @@ def judge_expectations(ev: dict, name: str, text: str, model: str) -> list[dict]
     if not expectations:
         return []
     prompt = JUDGE_PROMPT.format(task=ev["prompt"], name=name, text=text, original=original_context(ev),
+                                 audience=audience(ev),
                                  expectations="\n".join(f"{i + 1}. {e}" for i, e in enumerate(expectations)))
     work = Path(tempfile.mkdtemp(prefix="judge-"))
     for attempt in range(2):
@@ -370,16 +394,16 @@ def grade_run(ev: dict, run_dir: Path, judge_model: str, refresh_checks: bool = 
     if existing.exists() and not refresh_checks:
         return f"skip {run_dir}"
     name, text = deliverable(ev, run_dir)
-    reply = (run_dir / "outputs" / "reply.md").read_text()
+    reply = (run_dir / "outputs" / "reply.md").read_text(encoding="utf-8")
     slop = slopometer(text) if text.strip() else {"error": "empty deliverable"}
     if existing.exists():
-        judged = [r for r in json.loads(existing.read_text())["expectations"] if r["text"] in ev.get("expectations", [])]
+        judged = [r for r in json.loads(existing.read_text(encoding="utf-8"))["expectations"] if r["text"] in ev.get("expectations", [])]
     else:
         judged = judge_expectations(ev, name, text, judge_model)
     results = deterministic_checks(ev, text, slop, reply) + judged
     passed = sum(r["passed"] for r in results)
-    metrics = json.loads((run_dir / "metrics.json").read_text())
-    timing = json.loads((run_dir / "timing.json").read_text())
+    metrics = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))
+    timing = json.loads((run_dir / "timing.json").read_text(encoding="utf-8"))
     grading = {
         "expectations": results,
         "summary": {"passed": passed, "failed": len(results) - passed, "total": len(results),
@@ -409,7 +433,7 @@ def mean(xs):
 def write_summary(iteration: Path, evals: list[dict]) -> None:
     rows = {}
     for ev, run_dir in run_dirs(iteration, evals):
-        g = json.loads((run_dir / "grading.json").read_text())
+        g = json.loads((run_dir / "grading.json").read_text(encoding="utf-8"))
         rows.setdefault(run_dir.parent.name, []).append(g)
     lines = ["| Config | Pass rate | Flag rate | Words | Skill invoked | Slopometer runs | Seconds | Tokens |",
              "|---|---|---|---|---|---|---|---|"]
@@ -456,7 +480,7 @@ TASK:
 {task}
 </task>
 
-{original}DELIVERABLE 1:
+{audience}{original}DELIVERABLE 1:
 <d1>
 {one}
 </d1>
@@ -480,6 +504,7 @@ def compare_pair(ev: dict, a_dir: Path, b_dir: Path, model: str, rng: random.Ran
     one, two = (b_text, a_text) if swap else (a_text, b_text)
     work = Path(tempfile.mkdtemp(prefix="cmp-"))
     proc = copilot(COMPARE_PROMPT.format(reader=reader, task=ev["prompt"], original=original_context(ev),
+                                        audience=audience(ev),
                                         one=one, two=two), work, model, None, silent=True)
     shutil.rmtree(work, ignore_errors=True)
     try:
@@ -495,7 +520,7 @@ def cmd_compare(args) -> None:
     iteration = Path(args.iteration).resolve()
     evals = load_evals(args.evals)
     rng = random.Random(args.seed)
-    reader = GENERIC_READER if args.reader == "none" else Path(args.reader).read_text()
+    reader = GENERIC_READER if args.reader == "none" else Path(args.reader).read_text(encoding="utf-8")
     pairs = []
     for ev in evals:
         for a_dir in sorted((iteration / f"eval-{ev['name']}" / args.a).glob("run-*")):

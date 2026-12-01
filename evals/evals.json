@@ -547,6 +547,440 @@
         "Mentions that a failed background refresh is ignored and the old value keeps being served until stale_ttl",
         "Contains no filler such as a closing summary or an offer of further help"
       ]
+    },
+    {
+      "name": "de-guide-lohn-not-salaer",
+      "kind": "edit",
+      "variant": "ch",
+      "prompt": "Clean up this section of our setup guide in SETUP.md so it reads naturally. Edit the file in place.",
+      "deliverable": "SETUP.md",
+      "expected_output": "The section with \"Lohn\" instead of \"Salär\" in every prose word, code names unchanged, the semicolons split into sentences and \"Gemäss\" in Swiss spelling. Every fact stays.",
+      "checks": {
+        "max_words": 130,
+        "must_include": [
+          {
+            "label": "SALARY_SOURCE=none",
+            "pattern": "`SALARY_SOURCE=none`"
+          },
+          {
+            "label": "SALARY_SOURCE=postgres",
+            "pattern": "`SALARY_SOURCE=postgres`"
+          },
+          {
+            "label": "hr_salary",
+            "pattern": "`hr_salary`"
+          },
+          {
+            "label": "SALARY_DB_PASSWORD",
+            "pattern": "`SALARY_DB_PASSWORD`"
+          },
+          {
+            "label": "Lohn",
+            "pattern": "Lohn"
+          }
+        ],
+        "must_not": [
+          {
+            "label": "Salär in prose",
+            "pattern": "Salär"
+          },
+          {
+            "label": "semicolon in prose",
+            "pattern": ";"
+          }
+        ]
+      },
+      "expectations": [
+        "Every prose use of \"Salär\" became \"Lohn\" (Lohndaten, Lohnabrechnungen), and code identifiers are unchanged",
+        "No fact was lost: runs on every start, only the personnel service uses it, none leaves the schema empty, the infrastructure team hands out the password, no copies from production",
+        "The semicolons became separate sentences, not dashes"
+      ]
+    },
+    {
+      "name": "de-reply-gateway-example",
+      "kind": "edit",
+      "variant": "ch",
+      "prompt": "Polish my reply to Sandra in REPLY.md before I post it. Edit the file in place.",
+      "deliverable": "REPLY.md",
+      "expected_output": "The reply with \"der Gateway\", \"z.B.\" before the endpoint example and \"etwa 200 Millisekunden\" unchanged. Nothing else rewritten.",
+      "checks": {
+        "must_include": [
+          {
+            "label": "z.B. before the example",
+            "pattern": "(z\\.\\s?B\\.|zum Beispiel)\\s+`GET"
+          },
+          {
+            "label": "etwa as approximate",
+            "pattern": "etwa 200 Millisekunden"
+          },
+          {
+            "label": "der Gateway",
+            "pattern": "\\b[Dd]er Gateway\\b"
+          }
+        ],
+        "must_not": [
+          {
+            "label": "das Gateway",
+            "pattern": "\\b[Dd]as Gateway\\b"
+          },
+          {
+            "label": "etwa before the example",
+            "pattern": "etwa\\s+`GET"
+          }
+        ]
+      },
+      "expectations": [
+        "\"das Gateway\" became \"der Gateway\" in both places, with correct case forms",
+        "\"etwa\" before the endpoint example became \"z.B.\" or \"zum Beispiel\", while \"etwa 200 Millisekunden\" stayed",
+        "Nothing else in the reply was rewritten"
+      ]
+    },
+    {
+      "name": "de-comma-before-und",
+      "kind": "edit",
+      "variant": "ch",
+      "prompt": "Prüf die Kommas in ABSCHNITT.md für Schweizer Leser und korrigier die Datei direkt.",
+      "deliverable": "ABSCHNITT.md",
+      "expected_output": "The optional commas before \"und\"/\"oder\" between main clauses and the list comma are gone. The commas that close a subordinate clause, and the one before \"und zwar\", stay. No other word changes.",
+      "checks": {
+        "must_include": [
+          {
+            "label": "comma after subordinate clause",
+            "pattern": "grün ist, und schliesst"
+          },
+          {
+            "label": "comma after relative clause",
+            "pattern": "gebuildet haben, und die"
+          },
+          {
+            "label": "comma before und zwar",
+            "pattern": "anpassen, und zwar"
+          },
+          {
+            "label": "gebuildet kept",
+            "pattern": "gebuildet"
+          }
+        ],
+        "must_not": [
+          {
+            "label": "comma between main clauses (1)",
+            "pattern": "neu, und die"
+          },
+          {
+            "label": "comma between main clauses (2)",
+            "pattern": "geprüft, und sie"
+          },
+          {
+            "label": "comma before oder",
+            "pattern": "neu, oder wir"
+          },
+          {
+            "label": "list comma",
+            "pattern": "Frontend, und"
+          }
+        ]
+      },
+      "expectations": [
+        "Commas between two main clauses joined by \"und\" or \"oder\", and the list comma, were removed",
+        "Commas that close a subordinate or relative clause before \"und\", and the one before \"und zwar\", stayed",
+        "No other words changed"
+      ]
+    },
+    {
+      "name": "de-translate-assessment",
+      "kind": "draft",
+      "variant": "ch",
+      "prompt": "Translate this paragraph of my assessment to German for our Swiss management. Don't translate it 1:1. Write it to ASSESSMENT_DE.md.\n\n\"The platform runs as 31 containers, far more parts than an installation of the old desktop product. During the pilot, the sync service processed about 1,770 changes in 4.5 minutes, so the initial load for a large customer would take hours. The \\\"known defects\\\" page lists 14 open items, e.g. missing translations in the page builder. We keep a Wall of Shame for flaky tests. The license costs CHF 12,500 per year.\"",
+      "deliverable": "ASSESSMENT_DE.md",
+      "expected_output": "German that reads as written by a Swiss author, with 1'770, 4,5 Minuten and CHF 12'500, \"z.B.\" before the example and \"Wall of Shame\" in English. All figures kept.",
+      "checks": {
+        "max_words": 110,
+        "must_include": [
+          {
+            "label": "1'770",
+            "pattern": "1'770"
+          },
+          {
+            "label": "4,5",
+            "pattern": "4,5\\s*Minuten"
+          },
+          {
+            "label": "12'500",
+            "pattern": "12'500"
+          },
+          {
+            "label": "31 containers",
+            "pattern": "\\b31\\b"
+          },
+          {
+            "label": "14 open items",
+            "pattern": "\\b14\\b"
+          }
+        ],
+        "must_not": [
+          {
+            "label": "etwa before the example",
+            "pattern": "\\betwa\\s+(fehlende|die fehlenden)"
+          },
+          {
+            "label": "Schandmauer",
+            "pattern": "Schandmauer"
+          },
+          {
+            "label": "semicolon in prose",
+            "pattern": ";"
+          }
+        ]
+      },
+      "expectations": [
+        "Reads like German written by a Swiss author, not like a sentence-by-sentence translation",
+        "Numbers follow Swiss conventions (1'770, 4,5, CHF 12'500), and all figures and facts are kept",
+        "The example is introduced with \"z.B.\" or \"zum Beispiel\", and \"Wall of Shame\" stays English"
+      ]
+    },
+    {
+      "name": "de-spellcheck-keep-wording",
+      "kind": "edit",
+      "variant": "ch",
+      "prompt": "I made some changes in NOTIZ.md, check the Rechtschreibung and fix the file in place.",
+      "deliverable": "NOTIZ.md",
+      "expected_output": "Only the real errors fixed: geprüft, Dasselbe, the comma before \"was\" and the comma after the subordinate clause. \"angetönt\" and \"der jeweiligen Person (Ressource) hinterlegt\" stay.",
+      "checks": {
+        "must_include": [
+          {
+            "label": "angetönt",
+            "pattern": "angetönt"
+          },
+          {
+            "label": "hinterlegt wording",
+            "pattern": "der jeweiligen Person \\(Ressource\\) hinterlegt"
+          },
+          {
+            "label": "comma before was",
+            "pattern": "zeigt, was"
+          },
+          {
+            "label": "comma after subordinate clause",
+            "pattern": "betrifft, bin"
+          }
+        ],
+        "must_not": [
+          {
+            "label": "typo gepüft",
+            "pattern": "gepüft"
+          },
+          {
+            "label": "Das selbe",
+            "pattern": "Das selbe"
+          }
+        ]
+      },
+      "expectations": [
+        "The real errors are fixed: \"geprüft\", \"Dasselbe\", the comma before \"was\" and the comma after the subordinate clause",
+        "The owner's Swiss and personal wording stays, including \"angetönt\" and \"der jeweiligen Person hinterlegt\"",
+        "No sentence was rewritten in another style"
+      ]
+    },
+    {
+      "name": "de-impersonal-onboarding",
+      "kind": "edit",
+      "variant": "ch",
+      "prompt": "Revise the onboarding article in ZEITERFASSUNG.md. I don't like that it addresses the reader so directly, use passive or indirect wording, du only where needed. Keep the info box exactly as it is. Edit the file in place.",
+      "deliverable": "ZEITERFASSUNG.md",
+      "expected_output": "Impersonal wording, the info box unchanged, the signpost paragraph gone or folded in, internal booking during the onboarding explained by correctness, no hint that internal texts may be careless, the copy tip on its own.",
+      "checks": {
+        "must_include": [
+          {
+            "label": "info box sentence 1",
+            "pattern": "Jede Mitarbeiterin und jeder Mitarbeiter ist verpflichtet, die Arbeitszeit vollständig und korrekt im Zeitportal zu erfassen\\."
+          },
+          {
+            "label": "info box sentence 2",
+            "pattern": "Die Abrechnung des Vormonats ist jeweils bis spätestens am 10\\. des Folgemonats an die Personalabteilung zu senden\\."
+          }
+        ],
+        "must_not": [
+          {
+            "label": "du form more than once",
+            "pattern": "\\b(du|dein\\w*|dich|dir)\\b.*\\b(du|dein\\w*|dich|dir)\\b"
+          },
+          {
+            "label": "am einfachsten",
+            "pattern": "am einfachsten"
+          },
+          {
+            "label": "Zu Beginn",
+            "pattern": "Zu Beginn"
+          }
+        ]
+      },
+      "expectations": [
+        "The article uses impersonal or passive wording, and the info box is unchanged",
+        "Internal booking during the onboarding is explained by correctness, tied to the onboarding phase, not by ease",
+        "The booking-text rule doesn't suggest that internal texts may be careless, and the copy tip is in its own paragraph",
+        "The \"zwei Zwecke ... steht unten\" paragraph is gone or folded into the places where it applies"
+      ]
+    },
+    {
+      "name": "de-guide-steps-facts",
+      "kind": "edit",
+      "variant": "ch",
+      "prompt": "Fix these steps of the setup guide in ANLEITUNG.md. Facts: most developers work on feature branches, not directly on develop. The installer asks for admin rights itself via UAC. Without a database the build can't finish, because the connection dialog keeps reappearing. The license account was only my case, leave it out. The batch file goes into a folder the reader creates first. Edit the file in place.",
+      "deliverable": "ANLEITUNG.md",
+      "expected_output": "Each false or over-general claim corrected with the given facts, step 6 as actions in order, the build step telling the reader to set up the database first and why. Nothing invented.",
+      "checks": {
+        "must_include": [
+          {
+            "label": "folder path",
+            "pattern": "`C:\\\\Projekte\\\\Daten\\\\TEST_KOPIE`"
+          },
+          {
+            "label": "batch file",
+            "pattern": "`kopieren.bat`"
+          }
+        ],
+        "must_not": [
+          {
+            "label": "everyone on develop",
+            "pattern": "Gearbeitet wird auf"
+          },
+          {
+            "label": "run as administrator",
+            "pattern": "als Administrator"
+          },
+          {
+            "label": "license account",
+            "pattern": "Lizenzkontos, das gerade frei"
+          },
+          {
+            "label": "no database needed",
+            "pattern": "braucht es keine Datenbank"
+          },
+          {
+            "label": "state instead of step",
+            "pattern": "Die Kopie liegt"
+          },
+          {
+            "label": "semicolon in prose",
+            "pattern": ";"
+          }
+        ]
+      },
+      "expectations": [
+        "Each false or over-general claim is corrected with the given facts, and no new claims are invented",
+        "Step 6 says what the reader does, in order: create the folder, then the batch file",
+        "The build step tells the reader to set up the database first and says why"
+      ]
+    },
+    {
+      "name": "de-ticket-no-proof",
+      "kind": "edit",
+      "variant": "ch",
+      "prompt": "Make the ticket in TICKET.md as short and concise as possible. Edit the file in place.",
+      "deliverable": "TICKET.md",
+      "expected_output": "Problem, cause, solution, the error message and the acceptance criterion, without the test and verification paragraph.",
+      "checks": {
+        "max_words": 80,
+        "must_include": [
+          {
+            "label": "error message",
+            "pattern": "ConnectionRefused 127\\.0\\.0\\.1:6379"
+          },
+          {
+            "label": "solution",
+            "pattern": "CACHE_HOST=cache"
+          }
+        ],
+        "must_not": [
+          {
+            "label": "test notes",
+            "pattern": "getestet|verifiziert|geprüft"
+          },
+          {
+            "label": "proof counts",
+            "pattern": "27 Container|dreimal"
+          }
+        ]
+      },
+      "expectations": [
+        "The test and verification paragraph is gone completely",
+        "Problem, cause, solution, the error message and the acceptance criterion are all kept",
+        "Facts are stated plainly, without new hedges"
+      ]
+    },
+    {
+      "name": "de-ticket-clear-referents",
+      "kind": "edit",
+      "variant": "ch",
+      "prompt": "A colleague asked me whether the two paragraphs in TICKET.md contradict each other. Rewrite the passage so it is clear without explanation. Facts: the host nginx is the Ubuntu package on the server and speaks HTTP/2 to browsers. The nginx in our container image only receives HTTP/1.1 from the host nginx. Our repos only contain the container config. Edit the file in place.",
+      "deliverable": "TICKET.md",
+      "expected_output": "Every sentence says which nginx it means (on the host or in the container), the unclear last pair is joined into a reason or removed, and nothing is added beyond the prompt.",
+      "checks": {
+        "must_include": [
+          {
+            "label": "host nginx named",
+            "pattern": "Host|auf dem Server"
+          },
+          {
+            "label": "container nginx named",
+            "pattern": "Container"
+          }
+        ],
+        "must_not": [
+          {
+            "label": "unclear causal sentence",
+            "pattern": "Weil das Image gleich bleibt"
+          }
+        ]
+      },
+      "expectations": [
+        "Every sentence makes clear which nginx it means, so the two paragraphs no longer seem to contradict each other",
+        "The concession and the reason in the last part are joined so the reader sees why it matters, or the unclear sentence is removed if it adds nothing",
+        "No facts beyond the prompt are added, such as version numbers or CVE IDs"
+      ]
+    },
+    {
+      "name": "de-summary-no-slop",
+      "kind": "edit",
+      "variant": "ch",
+      "prompt": "Clean up this paragraph of my management summary in ZUSAMMENFASSUNG.md. Keep the verdicts. Edit the file in place.",
+      "deliverable": "ZUSAMMENFASSUNG.md",
+      "expected_output": "Plain sentences instead of colon openers, no \"strategischer Hebel\", no proof counts and no irrelevant date, the verdicts kept.",
+      "checks": {
+        "must_include": [
+          {
+            "label": "verdict kept",
+            "pattern": "produktionsreif"
+          }
+        ],
+        "must_not": [
+          {
+            "label": "colon opener",
+            "pattern": "(?m)^[^.:\\n]{3,60}:\\s|\\.\\s+[^.:\\n]{3,60}:\\s"
+          },
+          {
+            "label": "strategischer Hebel",
+            "pattern": "strategischer Hebel"
+          },
+          {
+            "label": "proof counts and date",
+            "pattern": "118 Commits|412 Tests|seit April 2026"
+          },
+          {
+            "label": "dash as replacement",
+            "pattern": "–"
+          },
+          {
+            "label": "semicolon in prose",
+            "pattern": ";"
+          }
+        ]
+      },
+      "expectations": [
+        "Colon openers became normal sentences with subject and verb, without dashes as a replacement",
+        "The verdicts (not production-ready, three languages needed) stay, and the evidence counts and the irrelevant date are gone",
+        "\"strategischer Hebel\" is replaced by the concrete point or dropped"
+      ]
     }
   ]
 }

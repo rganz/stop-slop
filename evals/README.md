@@ -2,6 +2,8 @@
 
 `copilot_eval.py` runs the skill through GitHub Copilot CLI on writing tasks and compares versions. Each case in `evals.json` comes from a real correction the owner made to an agent's writing. The exception is `review-ticket-keep-wording`: its traps are the slips that a blind judge found when the skill edited ten backlog tickets. The fixtures in `files/<case>/` are synthetic copies of those situations.
 
+The ten cases whose names start with `de-` test the German skill stop-slop-de. They come from the owner's corrections to German texts for Swiss readers, five of them on the Swiss rules. A case with `"variant": "ch"` also fails on any "ß" or typographic quote, and the judge grades it as an editor from Switzerland would. Run them alone with `--evals` and their names.
+
 Each run starts Copilot in a temporary directory with a fresh `COPILOT_HOME`, so installed plugins and personal instructions stay out. The skill under test is loaded with `--plugin-dir`.
 
 ## Run
@@ -17,7 +19,7 @@ A config is `none`, `.` (the working tree), `git:<ref>` or a plugin directory. `
 
 ## Grading
 
-- `grade` runs deterministic checks on the deliverable: no em dashes, no mention of the skill or its metrics, the case's word ceiling, required facts and forbidden patterns. It also runs the slopometer and asks the judge model about each case's `expectations`. For in-place edits (`grade_added_only`), only the text the agent added is graded.
+- `grade` runs deterministic checks on the deliverable: no em dashes, for `ch` cases no "ß" and no typographic quotes, no mention of the skill or its metrics, the case's word ceiling, required facts and forbidden patterns. It also runs the slopometer and asks the judge model about each case's `expectations`. For in-place edits (`grade_added_only`), only the text the agent added is graded.
 - `compare` shows a judge two deliverables for the same case in random order and asks which one a senior reader would rather receive. It writes the win rate to `compare-<a>-vs-<b>.json`.
 - `slop_summary.md` lists per config: pass rate, slopometer flag rate, words, how often the skill loaded, slopometer calls, seconds and tokens.
 

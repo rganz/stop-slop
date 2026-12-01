@@ -1,0 +1,3 @@
+## 6. Salärdaten
+
+Der Container `salary-import` läuft bei jedem Start und legt das Schema `hr_salary` an, falls es fehlt. Nur der Personal-Service braucht die Salärdaten zur Laufzeit; alle anderen Services ignorieren das Schema. Standardmässig liest der Import aus der Salär-Datenbank des Altsystems, dafür braucht es `SALARY_DB_PASSWORD`. Für die lokale Entwicklung reicht `SALARY_SOURCE=none`, dann bleibt das Schema leer. Wer später mit echten Salärabrechnungen testen muss, stellt auf `SALARY_SOURCE=postgres` um; das Passwort vergibt das Infrastruktur-Team. Gemäß Teamregel werden die Daten nie aus Produktion kopiert.

@@ -80,8 +80,8 @@ Source-aware judgments, such as whether prose duplicates code or invents rationa
 
 ### Evals
 
-[evals/](evals/README.md) runs the skill through GitHub Copilot CLI on 16 writing tasks, grades the results and compares skill versions blind.
-15 tasks come from real corrections and one from a blind comparison with another skill.
+[evals/](evals/README.md) runs the skills through GitHub Copilot CLI on 26 writing tasks, grades the results and compares skill versions blind.
+25 tasks come from real corrections and one from a blind comparison with another skill. Ten of them are German.
 
 ### Fork and license
 
