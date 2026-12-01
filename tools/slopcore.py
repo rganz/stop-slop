@@ -4,7 +4,10 @@ The core masks code, links and quotes, splits markdown into sentences and
 paragraphs, runs the spaCy parse, checks visuals and document-wide patterns,
 and computes metrics that need no word lists. Everything that depends on a
 language (word lists, patterns, checks, thresholds, messages) lives in a
-language profile, a module named profile_<language>.
+language profile, a module named profile_<language> that declares PROFILE, a
+Profile. Profile is the whole interface between the core and a profile.
+Profiles import only the public names of this module, not the ones with a
+leading underscore.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ import importlib
 import re
 import statistics
 from dataclasses import dataclass, field
+from typing import Callable
 
 try:
     from lexicalrichness import LexicalRichness
@@ -81,10 +85,8 @@ MERMAID_PIPE_LABEL_RE = re.compile(r"\|[^|]*\|")
 MERMAID_EDGE_TEXT_RE = re.compile(r"(?<![-.=<])(?:--|==|-\.)(?![-.=>])\s+.+?\s+(?=[-.=<]{2,})")
 MERMAID_EDGE_RE = re.compile(r"<?[-.=]{2,}[>xo]?|&")
 MERMAID_ID_RE = re.compile(MERMAID_ID)
-SEQUENCE_MARKER_RE = re.compile(
-    r"(?:^|[.;:,]\s+)(?:first|second|third|then|next|after that|finally)\b",
-    re.IGNORECASE,
-)
+# Paragraphs with at least this many sequence words read as steps.
+SEQUENCE_MARKER_MIN = 3
 
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+")
@@ -120,10 +122,12 @@ BOLD_LABEL_RE = re.compile(r"^\s*(?:[-+*]\s+|\d+[.)]\s+)?(\*\*|__)([^*_\n]{1,60}
 BOLD_LABEL_MIN = 2
 REPEAT_MIN_WORDS = 6
 REPEAT_JACCARD = 0.8
-COMPACT_LIMIT = 10
+# A colon, semicolon or dash inside a span of the parse almost always means
+# the parser joined two clauses: "Trigger: what fires each run ... or a schedule".
+CLAUSE_BREAKS = {":", ";", "—", "–", "--"}
 
 
-def _mask_non_prose(text: str, quotes: bool = True) -> str:
+def mask_non_prose(text: str, quotes: bool = True) -> str:
     """Blank inline code, link targets, bare URLs and quoted text, keeping every offset.
 
     With quotes=False, quoted text stays, for metrics that measure what the
@@ -184,11 +188,11 @@ def _parse_text(text: str) -> tuple[str, dict[int, str]]:
     return text, originals
 
 
-def _is_placeholder(tok) -> bool:
+def is_placeholder(tok) -> bool:
     return tok.text in PLACEHOLDERS and tok.idx in tok.doc.user_data.get("originals", {})
 
 
-def _shown_token(tok) -> str:
+def shown_token(tok) -> str:
     """The token as written: a placeholder shows the code, URL or quote again."""
     return tok.doc.user_data.get("originals", {}).get(tok.idx, tok.text)
 
@@ -208,7 +212,7 @@ def _sentence_spans_in_block(text: str, masked: str, start: int, end: int, prof)
 
     Spans are trimmed on the original text, so leading or trailing inline
     code and URLs stay inside; parts with no word character are dropped.
-    A profile with keeps_sentence(before, after) keeps a sentence whole across
+    The profile's keeps_sentence(before, after) keeps a sentence whole across
     a point that ends an abbreviation or an ordinal.
     """
     trimmed = _trimmed_span(text, start, end)
@@ -217,11 +221,10 @@ def _sentence_spans_in_block(text: str, masked: str, start: int, end: int, prof)
 
     block_start, block_end = trimmed
     content = masked[block_start:block_end]
-    keeps = getattr(prof, "keeps_sentence", None)
     cuts = [
         match.start() for match in SENTENCE_BREAK_RE.finditer(content)
         if not ORDERED_MARKER_RE.fullmatch(content[:match.start()])
-        and not (keeps and keeps(content[:match.start()], content[match.end():]))
+        and not prof.keeps_sentence(content[:match.start()], content[match.end():])
     ]
     spans = []
     for left, right in zip([0] + cuts, cuts + [len(content)]):
@@ -264,7 +267,7 @@ def _block_kind(text: str, start: int, end: int, prof) -> str:
     # The block without its list or quote marker, so a profile can anchor
     # its template at the start of the block.
     block = body + text[start:end][len(first_line):]
-    if REQUIREMENT_ID_RE.match(body) or prof.REQUIREMENT_RE.search(block):
+    if REQUIREMENT_ID_RE.match(body) or prof.requirement_re.search(block):
         return "requirement"
     return "prose"
 
@@ -313,14 +316,27 @@ def _paragraph_ids(text: str, sentence_spans: list[dict]) -> list[int]:
 
 
 # Words as the English profile counts them. A profile for a language with
-# other letters ("Größe") sets its own WORD_RE.
+# other letters ("Größe") sets its own word_re.
 ASCII_WORD_RE = re.compile(r"[a-z]+(?:[-'][a-z]+)*")
 LETTER_WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
 
 
-def _word_tokenize(text: str, word_re: re.Pattern = ASCII_WORD_RE) -> list[str]:
+def word_tokenize(text: str, word_re: re.Pattern = ASCII_WORD_RE) -> list[str]:
     """Simple whitespace + punctuation tokenizer."""
     return word_re.findall(text.lower())
+
+
+def word_tokens(tokens: list) -> list:
+    """spaCy tokens that a reader counts as words: a letter or digit, so masked code,
+    spaces and markdown symbols add nothing, as in "10 words apart"."""
+    return [tok for tok in tokens if not tok.is_space and any(ch.isalnum() for ch in tok.text)]
+
+
+def stopword_share(words: list[str], stop_words: set[str]) -> float:
+    """The share of words that are stop words of a language, to three places."""
+    if not words:
+        return 0.0
+    return round(sum(1 for w in words if w in stop_words) / len(words), 3)
 
 
 def _compute_burstiness(sentence_lengths: list[int]) -> float:
@@ -386,8 +402,12 @@ def _mean_dependency_distance(sentence_tokens: list[list]) -> float:
     return round(statistics.mean(sentence_means), 4)
 
 
-def _find_mermaid_visuals(segments: list) -> list[dict]:
-    """Size, label and nesting checks for each mermaid fence, bare IDs included."""
+def _find_mermaid_visuals(segments: list, prof) -> list[dict]:
+    """Size, label and nesting checks for each mermaid fence, bare IDs included.
+
+    Label words are counted with the profile's word_re.
+    """
+    visuals = prof.visuals
     findings = []
     for fence, opened, lines in segments:
         if fence != "mermaid":
@@ -403,7 +423,7 @@ def _find_mermaid_visuals(segments: list) -> list[dict]:
                     findings.append({
                         "line": line_no,
                         "kind": "mermaid",
-                        "issue": "Mermaid subgraph nesting exceeds depth 2",
+                        "issue": visuals.subgraph_depth.format(depth=MERMAID_SUBGRAPH_DEPTH),
                     })
                     depth_reported = True
                 continue
@@ -419,13 +439,13 @@ def _find_mermaid_visuals(segments: list) -> list[dict]:
             for match in NODE_LABEL_RE.finditer(line):
                 label = next(g for g in match.groups()[1:] if g is not None).strip().strip("\"'")
                 if EMOJI_RE.search(label):
-                    findings.append({"line": line_no, "kind": "emoji", "issue": "Emoji as decoration"})
+                    findings.append({"line": line_no, "kind": "emoji", "issue": visuals.emoji})
                 for label_line in re.split(r"<br\s*/?>", label, flags=re.IGNORECASE):
-                    if len(_word_tokenize(label_line)) > MERMAID_LABEL_WORDS:
+                    if len(word_tokenize(label_line, prof.word_re)) > MERMAID_LABEL_WORDS:
                         findings.append({
                             "line": line_no,
                             "kind": "mermaid",
-                            "issue": "Mermaid label has more than 7 words",
+                            "issue": visuals.label_words.format(words=MERMAID_LABEL_WORDS),
                         })
                         break
             bare = NODE_LABEL_RE.sub(lambda match: match.group(1), line)
@@ -437,9 +457,9 @@ def _find_mermaid_visuals(segments: list) -> list[dict]:
 
         count = len(nodes)
         if count > MERMAID_SPLIT_NODES:
-            findings.append({"line": opened, "kind": "mermaid", "issue": f"Split Mermaid diagram ({count} nodes)"})
+            findings.append({"line": opened, "kind": "mermaid", "issue": visuals.split_diagram.format(count=count)})
         elif count > MERMAID_WARN_NODES:
-            findings.append({"line": opened, "kind": "mermaid", "issue": f"Mermaid diagram has {count} nodes"})
+            findings.append({"line": opened, "kind": "mermaid", "issue": visuals.large_diagram.format(count=count)})
     return findings
 
 
@@ -462,9 +482,10 @@ def _paragraphs_for_steps(prose_lines: list[tuple[int, str]]) -> list[tuple[int,
     return paragraphs
 
 
-def _detect_visuals(text: str, prose_word_count: int) -> tuple[list[dict], float]:
+def _detect_visuals(text: str, prose_word_count: int, prof) -> tuple[list[dict], float]:
     segments = _fence_segments(text)
-    findings = _find_mermaid_visuals(segments)
+    findings = _find_mermaid_visuals(segments, prof)
+    visuals = prof.visuals
 
     prose_lines = []
     for fence, _, lines in segments:
@@ -480,17 +501,14 @@ def _detect_visuals(text: str, prose_word_count: int) -> tuple[list[dict], float
         if (HEADING_RE.match(stripped) and EMOJI_RE.search(stripped)) or (
             first_token and EMOJI_RE.search(first_token[0])
         ):
-            findings.append({"line": line_no, "kind": "emoji", "issue": "Emoji as decoration"})
+            findings.append({"line": line_no, "kind": "emoji", "issue": visuals.emoji})
 
-    for line_no, paragraph in _paragraphs_for_steps(prose_lines):
-        if len(SEQUENCE_MARKER_RE.findall(paragraph)) >= 3:
-            findings.append({
-                "line": line_no,
-                "kind": "steps",
-                "issue": "Steps in prose: use a numbered list",
-            })
+    if visuals.sequence_marker_re is not None:
+        for line_no, paragraph in _paragraphs_for_steps(prose_lines):
+            if len(visuals.sequence_marker_re.findall(paragraph)) >= SEQUENCE_MARKER_MIN:
+                findings.append({"line": line_no, "kind": "steps", "issue": visuals.steps})
 
-    prose = _mask_non_prose("\n".join(line for _, line in prose_lines))
+    prose = mask_non_prose("\n".join(line for _, line in prose_lines))
     bold = [
         match for match in BOLD_RE.finditer(prose)
         # ponytail: lowercase __name__ spans read as Python dunders, not bold.
@@ -580,7 +598,7 @@ def _compute_syntactic_templates(pos_tags: list[str]) -> dict | None:
     }
 
 
-def _match_labels(sent: str, patterns: list) -> list[str]:
+def match_labels(sent: str, patterns: list) -> list[str]:
     """Return the matched substrings for every pattern that fires."""
     hits = []
     for pattern in patterns:
@@ -590,7 +608,7 @@ def _match_labels(sent: str, patterns: list) -> list[str]:
     return hits
 
 
-def _excerpt(sentence: str) -> str:
+def excerpt(sentence: str) -> str:
     return sentence[:120] + ("..." if len(sentence) > 120 else "")
 
 
@@ -608,8 +626,8 @@ def _glossary_entry(sentence: str, match) -> bool:
 def _document_issues(shown: list[str], kinds: list[str], prof) -> dict[int, list[str]]:
     """Issues that need the whole document: bold-label openers and repeated sentences.
 
-    The profile words the messages: BOLD_LABEL_MESSAGE takes {label},
-    REPEAT_MESSAGE takes {sentence}.
+    The profile words the messages: bold_label_message takes {label},
+    repeat_message takes {sentence}.
     """
     issues: dict[int, list[str]] = {}
     prose = [idx for idx, kind in enumerate(kinds) if kind == "prose"]
@@ -620,7 +638,7 @@ def _document_issues(shown: list[str], kinds: list[str], prof) -> dict[int, list
     ]
     if len(labels) >= BOLD_LABEL_MIN:
         for idx, label in labels:
-            issues.setdefault(idx, []).append(prof.BOLD_LABEL_MESSAGE.format(label=label))
+            issues.setdefault(idx, []).append(prof.bold_label_message.format(label=label))
 
     # Compared on the original text: code, hashes and paths distinguish log
     # lines that share a template once masked.
@@ -631,7 +649,7 @@ def _document_issues(shown: list[str], kinds: list[str], prof) -> dict[int, list
             continue
         for earlier, other in seen:
             if len(words & other) / len(words | other) >= REPEAT_JACCARD:
-                issues.setdefault(idx, []).append(prof.REPEAT_MESSAGE.format(sentence=earlier + 1))
+                issues.setdefault(idx, []).append(prof.repeat_message.format(sentence=earlier + 1))
                 break
         seen.append((idx, words))
     return issues
@@ -657,16 +675,89 @@ def _apply_block_kinds(
     return kept
 
 
-_profiles: dict = {}
+def _never_keeps(before: str, after: str) -> bool:
+    return False
+
+
+@dataclass(frozen=True)
+class VisualChecks:
+    """How a profile words the core's visual findings, and its sequence words.
+
+    subgraph_depth takes {depth}, label_words takes {words}, large_diagram and
+    split_diagram take {count}. Without sequence_marker_re the check for steps
+    in prose stays off, and steps is not used.
+    """
+
+    emoji: str
+    subgraph_depth: str
+    label_words: str
+    large_diagram: str
+    split_diagram: str
+    sequence_marker_re: re.Pattern | None = None
+    steps: str = ""
+
+    def __post_init__(self):
+        if self.sequence_marker_re is not None and not self.steps:
+            raise ValueError("VisualChecks: sequence_marker_re needs a steps message")
+
+
+@dataclass(frozen=True)
+class Profile:
+    """A Language profile (GLOSSARY.md): all that the core and the CLI need from one Language.
+
+    Each module profile_<language> declares one as PROFILE.
+
+    name is the language code and model the spaCy pipeline. word_re finds the
+    words that the core counts. requirement_re marks a Requirement line. The
+    core searches it on a block without its list or quote marker.
+    heading_issue_prefixes starts the messages of the Findings that a heading
+    keeps.
+    bold_label_message takes {label} and repeat_message takes {sentence}, for
+    the core's document checks. visuals words the visual findings.
+
+    findings(doc) returns the per-sentence findings, {"line", "sentence",
+    "issues"}, before the core drops those on requirement lines and headings
+    and adds the document checks. metrics(doc, final_findings) returns the
+    profile's metrics, given the findings after that step, and empty_metrics()
+    returns them for an empty text, with the same keys. Both include
+    "language_warning", None or a warning that the text is not in this
+    language. metric_lines(result) returns the profile's metric lines for the
+    human report.
+
+    variants lists the national standards, the default first, or is empty.
+    keeps_sentence(before, after) is True when the point at the end of before
+    does not end the sentence.
+    """
+
+    name: str
+    model: str
+    word_re: re.Pattern
+    requirement_re: re.Pattern
+    heading_issue_prefixes: tuple[str, ...]
+    bold_label_message: str
+    repeat_message: str
+    visuals: VisualChecks
+    findings: Callable[[Document], list[dict]]
+    metrics: Callable[[Document, list[dict]], dict]
+    empty_metrics: Callable[[], dict]
+    metric_lines: Callable[[dict], list[str]]
+    variants: tuple[str, ...] = ()
+    keeps_sentence: Callable[[str, str], bool] = _never_keeps
+
+
+_profiles: dict[str, Profile] = {}
 _models: dict = {}
 
 
-def profile(language: str):
-    """The profile module for a language in LANGUAGES."""
+def profile(language: str) -> Profile:
+    """The Profile for a language in LANGUAGES, from the PROFILE of its module."""
     if language not in LANGUAGES:
         raise ValueError(f"no profile for language {language!r}; use one of {', '.join(LANGUAGES)}")
     if language not in _profiles:
-        _profiles[language] = importlib.import_module(f"profile_{language}")
+        declared = importlib.import_module(f"profile_{language}").PROFILE
+        if not isinstance(declared, Profile) or declared.name != language:
+            raise TypeError(f"profile_{language}.PROFILE must be a Profile named {language!r}")
+        _profiles[language] = declared
     return _profiles[language]
 
 
@@ -706,7 +797,8 @@ class Document:
     profile_cache: dict = field(default_factory=dict)
 
 
-def _empty_result(prof) -> dict:
+def _empty_core_metrics() -> dict:
+    """The core's metrics of an empty text. _core_metrics returns the same keys in this order."""
     return {
         "word_count": 0,
         "sentence_count": 0,
@@ -719,26 +811,40 @@ def _empty_result(prof) -> dict:
         "curly_quote_count": 0,
         "syntactic_templates": None,
         "syntactic_templates_unavailable_reason": None,
-        "mtld": None,
+        "sentence_length_mean": 0,
+        "sentence_length_stdev": 0,
+        "sentence_length_min": 0,
+        "sentence_length_max": 0,
         "mean_dependency_distance": 0,
         "visual_findings": [],
         "bold_density": 0,
-        **prof.empty_metrics(),
-        "findings": [],
+    }
+
+
+def _result(core: dict, profile_metrics: dict, findings: list[dict], mtld: float | None,
+            language: str, variant: str | None) -> dict:
+    """The result schema: the core's metrics, the profile's, the findings, MTLD, language and variant."""
+    return {
+        **core,
+        **profile_metrics,
+        "findings": findings,
+        "mtld": mtld,
+        "language": language,
+        "variant": variant,
     }
 
 
 def _read_document(text: str, raw_text: str, prof) -> tuple[Document, list[dict]]:
     """Mask, split and count a stripped text, before the parse. Also returns the sentence spans."""
     # Inline code, link targets, URLs and quoted text become spaces, so offsets still line up.
-    masked = _mask_non_prose(text)
+    masked = mask_non_prose(text)
     spans = _split_sentence_spans(text, masked, prof)
-    word_re = prof.WORD_RE
+    word_re = prof.word_re
     sentences = [masked[span["start"]:span["end"]].strip() for span in spans]
     prose_text = "\n".join(sentences)
     # A quoted word is a mention for the detectors, but the reader still reads
     # it, so word count, sentence length and readability keep quoted text.
-    as_read = _mask_non_prose(text, quotes=False)
+    as_read = mask_non_prose(text, quotes=False)
     read_sentences = [as_read[span["start"]:span["end"]].strip() for span in spans]
     read_text = "\n".join(read_sentences)
     return Document(
@@ -748,11 +854,11 @@ def _read_document(text: str, raw_text: str, prof) -> tuple[Document, list[dict]
         shown=[text[span["start"]:span["end"]] for span in spans],
         kinds=[span["kind"] for span in spans],
         paragraph_ids=_paragraph_ids(text, spans),
-        words=_word_tokenize(prose_text, word_re),
+        words=word_tokenize(prose_text, word_re),
         prose_text=prose_text,
         read_text=read_text,
-        read_word_count=len(_word_tokenize(read_text, word_re)),
-        sentence_lengths=[len(_word_tokenize(s, word_re)) for s in read_sentences],
+        read_word_count=len(word_tokenize(read_text, word_re)),
+        sentence_lengths=[len(word_tokenize(s, word_re)) for s in read_sentences],
     ), spans
 
 
@@ -766,7 +872,7 @@ def detect_language(text: str) -> str:
     from spacy.lang.de.stop_words import STOP_WORDS as GERMAN
     from spacy.lang.en.stop_words import STOP_WORDS as ENGLISH
 
-    words = LETTER_WORD_RE.findall(_mask_non_prose(text).lower())
+    words = LETTER_WORD_RE.findall(mask_non_prose(text).lower())
     german = sum(1 for word in words if word in GERMAN and word not in ENGLISH)
     english = sum(1 for word in words if word in ENGLISH and word not in GERMAN)
     return "de" if german > english else "en"
@@ -779,13 +885,13 @@ def resolve_language(language: str, text: str = "") -> str:
 
 def _resolve_variant(prof, variant: str | None) -> str | None:
     """The variant for a profile that has variants, else None. None picks the profile's first."""
-    variants = getattr(prof, "VARIANTS", ())
+    variants = prof.variants
     if not variants:
         return None
     if variant is None:
         return variants[0]
     if variant not in variants:
-        raise ValueError(f"no variant {variant!r} for {prof.NAME}; use one of {', '.join(variants)}")
+        raise ValueError(f"no variant {variant!r} for {prof.name}; use one of {', '.join(variants)}")
     return variant
 
 
@@ -793,7 +899,7 @@ def analyze_text(text: str, language: str = "auto", variant: str | None = None) 
     """Analyze text and return a metrics dictionary.
 
     language is "auto" or one of LANGUAGES. variant is the national standard
-    for a language that has more than one, from the profile's VARIANTS; None
+    for a language that has more than one, from the profile's variants; None
     picks the profile's default. Other languages ignore it. The result names
     the language whose profile checked the text, and the variant, or None.
     """
@@ -803,29 +909,37 @@ def analyze_text(text: str, language: str = "auto", variant: str | None = None) 
     raw_text = text
     text = raw_text.strip()
     if not text:
-        return {**_empty_result(prof), "language": language, "variant": variant}
+        return _result(_empty_core_metrics(), prof.empty_metrics(), [], None, language, variant)
 
     doc, spans = _read_document(text, raw_text, prof)
     doc.variant = variant
     parse_text, originals = _parse_text(text)
-    spacy_data = _spacy_analyze(parse_text, load_model(prof.MODEL))
+    spacy_data = _spacy_analyze(parse_text, load_model(prof.model))
     spacy_data["doc"].user_data["originals"] = originals
     doc.spacy_lemmas = spacy_data["lemmas"]
     doc.sentence_tokens = _tokens_by_sentence(spacy_data["doc"], spans)
 
-    findings = _apply_block_kinds(prof.findings(doc), doc.kinds, prof.HEADING_ISSUE_PREFIXES)
+    findings = _apply_block_kinds(prof.findings(doc), doc.kinds, prof.heading_issue_prefixes)
     by_line = {finding["line"]: finding for finding in findings}
     for idx, issues in _document_issues(doc.shown, doc.kinds, prof).items():
         if idx + 1 in by_line:
             by_line[idx + 1]["issues"].extend(issues)
         else:
-            findings.append({"line": idx + 1, "sentence": _excerpt(doc.shown[idx]), "issues": issues})
+            findings.append({"line": idx + 1, "sentence": excerpt(doc.shown[idx]), "issues": issues})
     findings.sort(key=lambda finding: finding["line"])
 
+    return _result(
+        _core_metrics(doc, prof), prof.metrics(doc, findings), findings,
+        _compute_mtld(doc.words, doc.prose_text), language, variant,
+    )
+
+
+def _core_metrics(doc: Document, prof: Profile) -> dict:
+    """The core's metrics of a parsed text, in the order of _empty_core_metrics."""
     pos_tags = [tok.pos_ for tokens in doc.sentence_tokens for tok in tokens if not tok.is_punct]
     lengths = doc.sentence_lengths
-    visual_findings, bold_density = _detect_visuals(raw_text, doc.read_word_count)
-    result = {
+    visual_findings, bold_density = _detect_visuals(doc.raw_text, doc.read_word_count, prof)
+    return {
         "word_count": doc.read_word_count,
         "sentence_count": len(doc.sentences),
         "burstiness": _compute_burstiness(lengths),
@@ -845,13 +959,7 @@ def analyze_text(text: str, language: str = "auto", variant: str | None = None) 
         "mean_dependency_distance": _mean_dependency_distance(doc.sentence_tokens),
         "visual_findings": visual_findings,
         "bold_density": bold_density,
-        **prof.metrics(doc, findings),
-        "findings": findings,
-        "mtld": _compute_mtld(doc.words, doc.prose_text),
-        "language": language,
-        "variant": variant,
     }
-    return result
 
 
 def _compute_mtld(words: list[str], prose_text: str) -> float | None:

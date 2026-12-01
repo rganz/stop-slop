@@ -214,7 +214,7 @@ Wörter mit anderer Bedeutung: "Kollege" heisst auch Freund, "Aktion" ist ein So
 
 ## Befunde des Slopometers
 
-Der Slopometer meldet deutsche Befunde mit dem Namen der Prüfung, dem gefundenen Wort und einem Rat. Eine Prüfung ist entweder exakt (sie meldet ohne Kalibrierung), kalibriert (mindestens 2 von 3 Funden im Korpus waren echt) oder noch eine Kennzahl unter `german_lookups`, die keinen Befund erzeugt. Steht bei einer Kennzahl eine Quote, war sie für einen Befund zu tief.
+Der Slopometer meldet deutsche Befunde mit dem Namen der Prüfung, dem gefundenen Wort und einem Rat. Eine Prüfung ist entweder exakt (sie meldet ohne Kalibrierung), kalibriert (mindestens 2 von 3 Funden im Korpus waren echt) oder noch eine Kennzahl unter `german_lookups`, die keinen Befund erzeugt. Steht bei einer Kennzahl eine Quote, war sie für einen Befund zu tief. Die Prüfungen der Darstellung melden Diagramme und Emojis unter `visual_findings`, mit der Zeile im Quelltext.
 
 | Befund | Art | Was tun |
 |---|---|---|
@@ -233,6 +233,11 @@ Der Slopometer meldet deutsche Befunde mit dem Namen der Prüfung, dem gefundene
 | Funktionsverbgefüge | kalibriert, 59 von 71 | das Verb nehmen, siehe [Nominalstil](strukturen.md#nominalstil-und-funktionsverbgefüge) |
 | Fetter Feldname | Dokumentprüfung | den Satz ohne Feldnamen schreiben |
 | Wiederholt Satz | Dokumentprüfung | einmal sagen genügt |
+| Emoji als Schmuck | Darstellung | streichen, wenn es eine Überschrift, einen Listenpunkt oder einen Knoten schmückt. Im Satz bleibt es |
+| Grosses Diagramm | Darstellung | nur die Knoten behalten, die der Leser braucht (11 bis 20 Knoten) |
+| Zu grosses Diagramm | Darstellung | aufteilen oder eine Tabelle nehmen (über 20 Knoten) |
+| Lange Beschriftung | Darstellung | auf 5 Wörter kürzen, den Rest in den Text. Jede Zeile nach `<br/>` zählt für sich |
+| Tiefe Verschachtelung | Darstellung | abflachen oder aufteilen (Untergraphen in mehr als 2 Ebenen) |
 | Kontrastreflex, Kopula umgangen, Bedeutung aufgebläht, Relevanz angekündigt, Werbesprache, Helferton, Debattenrahmung, Bekanntheit behauptet, Online-Präsenz, Selbstkommentar, Schlussformel, Absicherungsformel, Chatbot-Floskel, Salär, Angehängte Deutung | Kennzahl | von Hand prüfen, siehe oben |
 | Genitivkette | Kennzahl, 24 von 100 | von Hand prüfen, siehe [Strukturen](strukturen.md) |
 | Nominalstil | Kennzahl, ab 3 Nomen 19 von 60 | von Hand prüfen, siehe [Strukturen](strukturen.md) |

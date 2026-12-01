@@ -3,8 +3,7 @@
 Word lists, checks, thresholds and messages for German text. Finding
 messages are German, in Swiss spelling. CHECKS near the end declares each
 Check once: its label, kind, variant, calibration, whether headings keep it
-and its message. The core (slopcore) calls the entry points at the end of
-this module.
+and its message. PROFILE at the end is what slopcore and the CLI use.
 """
 
 from __future__ import annotations
@@ -14,13 +13,18 @@ from dataclasses import dataclass
 
 from slopcore import (
     CHAT_ARTIFACT_RE,
+    CLAUSE_BREAKS,
     INLINE_CODE_RE,
     LETTER_WORD_RE,
     MARKDOWN_PREFIX_RE,
-    _excerpt,
-    _is_placeholder,
-    _mask_non_prose,
-    _shown_token,
+    Profile,
+    VisualChecks,
+    excerpt,
+    is_placeholder,
+    mask_non_prose,
+    shown_token,
+    stopword_share,
+    word_tokens,
 )
 
 try:
@@ -28,9 +32,11 @@ try:
 except Exception:  # the entry script reports missing dependencies
     textstatistics = None
 
-NAME = "de"
-MODEL = "de_core_news_sm"
-WORD_RE = LETTER_WORD_RE
+try:
+    from spacy.lang.de.stop_words import STOP_WORDS as GERMAN_STOP_WORDS
+except Exception:  # the entry script reports missing dependencies
+    GERMAN_STOP_WORDS = set()
+
 # National standards: ch (Switzerland, the default) and de (Germany).
 VARIANTS = ("ch", "de")
 # A requirement names a system as the subject of muss, soll or darf, as in
@@ -93,9 +99,10 @@ class Calibration:
 class Check:
     """One German Check (GLOSSARY.md), declared once in CHECKS.
 
-    kind is "exact", "lookup" or "document" (the document-wide checks in
-    slopcore). advice is a str.format template: it may name fields that the
-    matcher passes to message(), and a literal brace must be doubled.
+    kind is "exact", "lookup", "document" (the document-wide checks in
+    slopcore) or "visual" (the visual checks in slopcore). advice is a
+    str.format template: it may name fields that the matcher passes to
+    message(), and a literal brace must be doubled.
     pattern is the regular expression of a Lookup that matches on the masked
     sentence; the other checks have their own matcher.
     """
@@ -111,7 +118,7 @@ class Check:
 
     @property
     def reports(self) -> bool:
-        """True when the check adds findings: an Exact or document check, or a calibrated Lookup,
+        """True when the check adds findings: an Exact, document or visual check, or a calibrated Lookup,
         where at least 2 of 3 of at least 10 labeled matches are real."""
         if self.kind != "lookup":
             return True
@@ -199,14 +206,6 @@ def _readability_metrics(read_text: str) -> dict:
         "flesch_amstad": round(stats.flesch_reading_ease(read_text), 1),
         "wiener_sachtextformel": round(stats.wiener_sachtextformel(read_text, 1), 1),
     }
-
-
-def _stopword_share(words: list[str]) -> float:
-    from spacy.lang.de.stop_words import STOP_WORDS
-
-    if not words:
-        return 0.0
-    return round(sum(1 for w in words if w in STOP_WORDS) / len(words), 3)
 
 
 # --- Lookups: German tells and ch variant rules ---
@@ -374,13 +373,6 @@ def _sentence_tells(sentence: str, variant: str | None) -> list[tuple[str, str]]
 BRACKET_SPAN = 11
 FINITE_AUX_TAGS = {"VAFIN", "VMFIN"}
 NONFINITE_TAGS = {"VVPP", "VAPP", "VMPP", "VVINF", "VAINF", "VMINF", "VVIZU"}
-# A colon, semicolon or dash inside a span means the parser joined two clauses.
-CLAUSE_BREAKS = {":", ";", "—", "–", "--"}
-
-
-def _words(tokens: list) -> list:
-    """Tokens that a reader counts as words: a letter or digit, so markdown symbols add nothing."""
-    return [tok for tok in tokens if not tok.is_space and any(ch.isalnum() for ch in tok.text)]
 
 
 def _bracket_end(finite):
@@ -406,9 +398,9 @@ def _bracket_matches(tokens: list) -> list[tuple[str, str]]:
         inside = [tok for tok in tokens if finite.i < tok.i < end.i]
         if any(tok.text in CLAUSE_BREAKS for tok in inside):
             continue
-        span = len(_words(inside))
+        span = len(word_tokens(inside))
         if span > BRACKET_SPAN:
-            pair = f"{_shown_token(finite)} … {_shown_token(end)}"
+            pair = f"{shown_token(finite)} … {shown_token(end)}"
             matches.append(("Satzklammer", CHECKS["Satzklammer"].message(pair, span=span)))
     return matches
 
@@ -432,7 +424,7 @@ def _genitive_matches(tokens: list) -> list[tuple[str, str]]:
             current = genitives[-1]
             chain.append(current)
         if len(chain) >= GENITIVE_CHAIN:
-            phrase = " ".join(_shown_token(tok) for tok in tokens if head.i <= tok.i <= chain[-1].i)
+            phrase = " ".join(shown_token(tok) for tok in tokens if head.i <= tok.i <= chain[-1].i)
             matches.append(("Genitivkette", CHECKS["Genitivkette"].message(phrase)))
     return matches
 
@@ -449,7 +441,7 @@ def _compound_matches(tokens: list) -> list[tuple[str, str]]:
     """Langes Kompositum: a common noun over COMPOUND_LETTERS letters or with COMPOUND_PARTS hyphenated parts."""
     matches = []
     for tok in tokens:
-        if tok.tag_ != "NN" or _is_placeholder(tok):
+        if tok.tag_ != "NN" or is_placeholder(tok):
             continue
         letters = sum(ch.isalpha() for ch in tok.text)
         parts = [p for p in tok.text.split("-") if len(p) >= 3 and not p.isupper()]
@@ -460,7 +452,7 @@ def _compound_matches(tokens: list) -> list[tuple[str, str]]:
         else:
             continue
         check = CHECKS["Langes Kompositum"]
-        matches.append((check.label, check.message(_shown_token(tok), measure=measure)))
+        matches.append((check.label, check.message(shown_token(tok), measure=measure)))
     return matches
 
 
@@ -611,7 +603,7 @@ def _comma_matches(tokens: list) -> list[tuple[str, str]]:
         if after[:1] == ["zwar"] or (after[:1] == ["sei"] and after[1:] in (["es"], ["er"], ["sie"])):
             continue
         start = max((i for i in range(idx) if tokens[i].text in ",;:("), default=-1) + 1
-        segment = _words(tokens[start:idx])
+        segment = word_tokens(tokens[start:idx])
         nxt = tokens[idx + 2] if idx + 2 < len(tokens) else None
         second = [c for c in conj.children if c.dep_ == "cj"]
         if not second:
@@ -723,6 +715,18 @@ CHECKS: dict[str, Check] = {check.label: check for check in (
     # slopcore fills with {label} and {sentence}.
     Check("Fetter Feldname", "document", "den Satz ohne Feldnamen schreiben"),
     Check("Wiederholt Satz", "document", "einmal sagen genügt", form="{label} {match}: {advice}"),
+    # The visual checks in slopcore, which fills {count}, {words} and {depth}.
+    # The check for steps in prose stays off: German sequence words such as
+    # "dann" have innocent uses, so they would be a Lookup to calibrate.
+    Check("Emoji als Schmuck", "visual", "streichen", form="{label}: {advice}"),
+    Check("Grosses Diagramm", "visual", "nur die Knoten behalten, die der Leser braucht",
+          form="{label} ({match} Knoten): {advice}"),
+    Check("Zu grosses Diagramm", "visual", "aufteilen oder eine Tabelle nehmen",
+          form="{label} ({match} Knoten): {advice}"),
+    Check("Lange Beschriftung", "visual", "auf 5 Wörter kürzen, den Rest in den Text",
+          form="{label} (mehr als {match} Wörter): {advice}"),
+    Check("Tiefe Verschachtelung", "visual", "abflachen oder aufteilen",
+          form="{label} (mehr als {match} Ebenen): {advice}"),
 )}
 
 CALIBRATED: set[str] = {label for label, check in CHECKS.items() if check.kind == "lookup" and check.reports}
@@ -735,13 +739,20 @@ _CHARACTER_CHECKS = (
 )
 BOLD_LABEL_MESSAGE = CHECKS["Fetter Feldname"].message("{label}")
 REPEAT_MESSAGE = CHECKS["Wiederholt Satz"].message("{sentence}")
+VISUALS = VisualChecks(
+    emoji=CHECKS["Emoji als Schmuck"].message(""),
+    subgraph_depth=CHECKS["Tiefe Verschachtelung"].message("{depth}"),
+    label_words=CHECKS["Lange Beschriftung"].message("{words}"),
+    large_diagram=CHECKS["Grosses Diagramm"].message("{count}"),
+    split_diagram=CHECKS["Zu grosses Diagramm"].message("{count}"),
+)
 
 
 def empty_metrics() -> dict:
     """The German metrics of an empty text."""
     return {
         "flesch_amstad": 0, "wiener_sachtextformel": 0, "german_stopword_share": 0,
-        "german_lookups": {}, "german_lookup_examples": {},
+        "german_lookups": {}, "german_lookup_examples": {}, "language_warning": None,
     }
 
 
@@ -755,12 +766,12 @@ def findings(doc) -> list[dict]:
             if not CHECKS[label].runs(doc.variant):
                 continue
             if on_prose and prose is None:
-                prose = _mask_non_prose(doc.shown[idx], quotes=False)
+                prose = mask_non_prose(doc.shown[idx], quotes=False)
             issues += check_issues(prose if on_prose else sentence)
         issues += _exact_issues(doc.shown[idx], sentence)
         issues += [message for label, message in _sentence_matches(doc)[idx] if label in CALIBRATED]
         if issues:
-            out.append({"line": idx + 1, "sentence": _excerpt(doc.shown[idx]), "issues": issues})
+            out.append({"line": idx + 1, "sentence": excerpt(doc.shown[idx]), "issues": issues})
     return out
 
 
@@ -775,7 +786,42 @@ def metrics(doc, final_findings: list[dict]) -> dict:
                 examples[label].append(message)
     return {
         **_readability_metrics(doc.read_text),
-        "german_stopword_share": _stopword_share(doc.words),
+        "german_stopword_share": stopword_share(doc.words, GERMAN_STOP_WORDS),
         "german_lookups": counts,
         "german_lookup_examples": examples,
+        # The German profile doesn't judge whether a text is German.
+        "language_warning": None,
     }
+
+
+def metric_lines(result: dict) -> list[str]:
+    """The German metrics for the human report."""
+    lines = [
+        f"Flesch (Amstad):     {result.get('flesch_amstad', 0):.1f} (higher is easier)",
+        f"Wiener Sachtextformel: {result.get('wiener_sachtextformel', 0):.1f} (school grade)",
+        "Readability formulas explain roughly a quarter to a third of reader difficulty.",
+    ]
+    for key, label in (("mtld", "MTLD"), ("hapax_ratio", "Hapax ratio"), ("yules_k", "Yule's K")):
+        if result.get(key) is not None:
+            lines.append(f"{label + ':':21}{result[key]:.3f}")
+    lines.append(f"Em dashes:           {result.get('em_dash_count', 0)}")
+    lines.append(f"Spaced dashes:       {result.get('spaced_dash_count', 0)}")
+    return lines
+
+
+PROFILE = Profile(
+    name="de",
+    model="de_core_news_sm",
+    word_re=LETTER_WORD_RE,
+    requirement_re=REQUIREMENT_RE,
+    heading_issue_prefixes=HEADING_ISSUE_PREFIXES,
+    bold_label_message=BOLD_LABEL_MESSAGE,
+    repeat_message=REPEAT_MESSAGE,
+    visuals=VISUALS,
+    findings=findings,
+    metrics=metrics,
+    empty_metrics=empty_metrics,
+    metric_lines=metric_lines,
+    variants=VARIANTS,
+    keeps_sentence=keeps_sentence,
+)

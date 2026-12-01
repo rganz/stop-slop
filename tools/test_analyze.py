@@ -224,6 +224,21 @@ def analyze_module():
     return mod
 
 
+@pytest.fixture(scope="module")
+def profile_en(analyze_module):
+    """The English profile module, for tests that compare its word lists with the catalogs.
+    analyze.py puts tools/ on the import path."""
+    import importlib
+    return importlib.import_module("profile_en")
+
+
+@pytest.fixture(scope="module")
+def profile_de(analyze_module):
+    """The German profile module, for tests that compare its CHECKS registry with the catalog."""
+    import importlib
+    return importlib.import_module("profile_de")
+
+
 class TestBurstiness:
     """Burstiness = stdev(sentence_lengths) / mean(sentence_lengths)."""
 
@@ -394,16 +409,16 @@ class TestPlainWordSwaps:
         assert 'Plain word: "in order to" -> "to"' in issues
         assert 'Plain word: "implement" -> "do"' in issues
 
-    def test_swap_list_has_no_ai_vocabulary(self, analyze_module):
+    def test_swap_list_has_no_ai_vocabulary(self, profile_en):
         """One word yields one issue: AI-list words stay out of the swap list."""
-        assert set(analyze_module.PLAIN_SWAPS) & analyze_module.ALL_AI_WORDS == set()
+        assert set(profile_en.PLAIN_SWAPS) & profile_en.ALL_AI_WORDS == set()
 
-    def test_every_swap_listed_in_phrases_reference(self, analyze_module):
+    def test_every_swap_listed_in_phrases_reference(self, profile_en):
         """C0-15 - references/phrases.md lists the whole swap list."""
         phrases = (Path(__file__).parent.parent / "references" / "phrases.md").read_text()
         assert "## Plain Words" in phrases
         section = phrases.split("## Plain Words", 1)[1].split("\n## ", 1)[0]
-        missing = [w for w in analyze_module.PLAIN_SWAPS if f"| {w} |" not in section]
+        missing = [w for w in profile_en.PLAIN_SWAPS if f"| {w} |" not in section]
         assert missing == []
 
 
@@ -1463,7 +1478,7 @@ class TestRecapFrames:
 class TestHedges:
     """Hedge words within a sentence, paragraph hedges within a paragraph."""
 
-    def test_every_listed_hedge_word_matched(self, analyze_module):
+    def test_every_listed_hedge_word_matched(self, profile_en):
         """references/structures.md and HEDGE_WORD_RE list the same hedges."""
         structures = (Path(__file__).parent.parent / "references" / "structures.md").read_text(
             encoding="utf-8"
@@ -1471,7 +1486,7 @@ class TestHedges:
         line = structures.split("**Hedge words to watch:**", 1)[1].split("\n", 1)[0]
         listed = [w.strip().rstrip(".") for w in line.split(",") if w.strip()]
         assert len(listed) > 10, "the hedge list in structures.md was not found"
-        missed = [w for w in listed if not analyze_module.HEDGE_WORD_RE.fullmatch(w)]
+        missed = [w for w in listed if not profile_en.HEDGE_WORD_RE.fullmatch(w)]
         assert missed == []
 
     def test_contracted_hedge_counts(self, analyze_module):
@@ -2350,6 +2365,8 @@ def _table_kind(check) -> str:
     ch = ", nur `ch`" if check.ch_only else ""
     if check.kind == "document":
         return "Dokumentprüfung"
+    if check.kind == "visual":
+        return "Darstellung"
     if check.kind == "exact":
         return "exakt" + ch
     calibration = check.calibration
@@ -2360,13 +2377,52 @@ def _table_kind(check) -> str:
     return f"kalibriert, {rate}" if check.reports else f"Kennzahl, {rate}"
 
 
+def _mermaid(label: str, nodes: int = 2) -> str:
+    """A flowchart whose first node has this label, with this many nodes."""
+    edges = "".join(f"  N{i} --> N{i + 1}\n" for i in range(1, nodes - 1))
+    return f"```mermaid\nflowchart TD\n  N0[{label}] --> N1\n{edges}```\n"
+
+
+class TestGermanVisuals:
+    """German text gets the visual findings in German, counts label words with umlauts as one word
+    each, and has no check for steps in prose, whose sequence words are English."""
+
+    def test_long_label_in_german(self, analyze_module):
+        result = analyze_module.analyze_text(_mermaid("Daten der Kunden aus dem alten System holen und dann pruefen"), language="de")
+        assert [v["issue"] for v in result["visual_findings"]] == [
+            "Lange Beschriftung (mehr als 7 Wörter): auf 5 Wörter kürzen, den Rest in den Text"
+        ]
+
+    def test_same_label_in_english_text_stays_english(self, analyze_module):
+        result = analyze_module.analyze_text(_mermaid("Daten der Kunden aus dem alten System holen und dann pruefen"), language="en")
+        assert [v["issue"] for v in result["visual_findings"]] == ["Mermaid label has more than 7 words"]
+
+    def test_umlauts_do_not_split_label_words(self, analyze_module):
+        """Six words: the English tokenizer read "Größe" as "gr" and "e"."""
+        result = analyze_module.analyze_text(_mermaid("Größe über Länge prüfen und ändern"), language="de")
+        assert result["visual_findings"] == []
+
+    def test_large_diagram_in_german(self, analyze_module):
+        result = analyze_module.analyze_text(_mermaid("Start", nodes=14), language="de")
+        assert [v["issue"] for v in result["visual_findings"]] == [
+            "Grosses Diagramm (14 Knoten): nur die Knoten behalten, die der Leser braucht"
+        ]
+
+    def test_emoji_in_german(self, analyze_module):
+        result = analyze_module.analyze_text("## 🚀 Start\n\nDer Dienst läuft seit Montag.\n", language="de")
+        assert [v["issue"] for v in result["visual_findings"]] == ["Emoji als Schmuck: streichen"]
+
+    def test_no_step_check_for_german(self, analyze_module):
+        text = "First wird gebaut, then wird getestet, finally wird ausgeliefert.\n"
+        assert analyze_module.analyze_text(text, language="de")["visual_findings"] == []
+
+
 class TestGermanCatalogCoverage:
     """The findings table in phrasen.md lists every German check with its kind and calibration, as the
     profile's registry declares them, so a finding can be looked up and a rate can't drift."""
 
-    def test_findings_table_matches_the_registry(self, analyze_module):
-        de = analyze_module.slopcore.profile("de")
-        assert _findings_table() == {label: _table_kind(check) for label, check in de.CHECKS.items()}
+    def test_findings_table_matches_the_registry(self, profile_de):
+        assert _findings_table() == {label: _table_kind(check) for label, check in profile_de.CHECKS.items()}
 
 
 SLOPOMETER_DOC = REPO / "references" / "slopometer.md"
@@ -2601,6 +2657,50 @@ class TestSwissThousands:
 
     def test_germany_keeps_the_point(self, analyze_module):
         assert _german_issues(analyze_module, "Die Datenbank hat 1.000 Einträge.", variant="de") == []
+
+
+class TestProfileInterface:
+    """The profiles use the core only through its public names, so the core's private helpers can change."""
+
+    @pytest.mark.parametrize("language", ["en", "de"])
+    def test_profiles_import_only_public_core_names(self, language):
+        import ast
+        tree = ast.parse((Path(__file__).parent / f"profile_{language}.py").read_text(encoding="utf-8"))
+        names = [
+            alias.name for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom) and node.module == "slopcore" for alias in node.names
+        ]
+        names += [
+            node.attr for node in ast.walk(tree)
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "slopcore"
+        ]
+        assert names and [name for name in names if name.startswith("_")] == []
+
+
+class TestResultSchema:
+    """One result shape for every language, and an empty text has the keys of a full one,
+    so a caller of --json never has to guess whether a key exists."""
+
+    SAMPLES = {"en": AI_TEXT, "de": GERMAN_TEXT}
+
+    @pytest.mark.parametrize("language", ["en", "de"])
+    def test_empty_result_has_the_keys_of_a_full_one(self, analyze_module, language):
+        full = analyze_module.analyze_text(self.SAMPLES[language], language=language)
+        empty = analyze_module.analyze_text("", language=language)
+        assert set(empty) == set(full)
+
+    @pytest.mark.parametrize("language", ["en", "de"])
+    def test_core_keys_keep_their_order(self, analyze_module, language):
+        """Only the profile's metrics may come in another order in an empty result."""
+        full = analyze_module.analyze_text(self.SAMPLES[language], language=language)
+        empty = analyze_module.analyze_text("", language=language)
+        profile_keys = set(analyze_module.slopcore.profile(language).empty_metrics())
+        assert [k for k in empty if k not in profile_keys] == [k for k in full if k not in profile_keys]
+
+    @pytest.mark.parametrize("language", ["en", "de"])
+    def test_every_result_names_a_language_warning(self, analyze_module, language):
+        result = analyze_module.analyze_text(self.SAMPLES[language], language=language)
+        assert result["language_warning"] is None
 
 
 class TestLanguageCheck:

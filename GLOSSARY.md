@@ -64,6 +64,10 @@ _Avoid_: word check, heuristic
 A check that looks at the whole text instead of single sentences, such as bold field names or a repeated sentence. Like an Exact check, it reports Findings without Calibration.
 _Avoid_: global check
 
+**Visual check**:
+A check of the core on a diagram or on decoration, such as a Mermaid diagram with too many nodes or an emoji on a heading. It reports Findings with the source line, without Calibration, in the wording of the Language profile.
+_Avoid_: diagram check
+
 **Calibration**:
 Labeling the Matches of a Lookup on the Calibration corpus and measuring the share of Real matches. A Lookup is calibrated when at least 2 of 3 of at least 10 labeled Matches are real. Until then it reports a Metric only.
 _Avoid_: tuning, validation

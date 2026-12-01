@@ -1,7 +1,7 @@
 """English language profile for the stop-slop analyzer.
 
 Holds the English word lists, patterns, checks, thresholds and finding
-messages. slopcore calls findings() and metrics() with a parsed Document.
+messages. PROFILE at the end is what slopcore and the CLI use.
 """
 
 from __future__ import annotations
@@ -17,23 +17,38 @@ from slopcore import (
     ASCII_WORD_RE,
     CHAT_ARTIFACT_RE,
     CITATION_RE,
+    CLAUSE_BREAKS,
     INLINE_CODE_RE,
     MARKDOWN_PREFIX_RE,
-    _excerpt,
-    _is_placeholder,
-    _match_labels,
-    _shown_token,
-    _word_tokenize,
+    Profile,
+    VisualChecks,
+    excerpt,
+    is_placeholder,
+    match_labels,
+    shown_token,
+    stopword_share,
+    word_tokenize,
+    word_tokens,
 )
 
-NAME = "en"
-MODEL = "en_core_web_sm"
-WORD_RE = ASCII_WORD_RE
 # The EARS template: "the <system> shall ..." marks a requirement line.
 REQUIREMENT_RE = re.compile(r"\bshall\b", re.IGNORECASE)
 # Messages of the document-wide checks in slopcore.
 BOLD_LABEL_MESSAGE = 'Bold label opener: "{label}": write the sentence without the field name'
 REPEAT_MESSAGE = "Repeats sentence {sentence}: say it once"
+# The visual findings of slopcore. Three sequence words in a paragraph read as steps.
+VISUALS = VisualChecks(
+    emoji="Emoji as decoration",
+    subgraph_depth="Mermaid subgraph nesting exceeds depth {depth}",
+    label_words="Mermaid label has more than {words} words",
+    large_diagram="Mermaid diagram has {count} nodes",
+    split_diagram="Split Mermaid diagram ({count} nodes)",
+    sequence_marker_re=re.compile(
+        r"(?:^|[.;:,]\s+)(?:first|second|third|then|next|after that|finally)\b",
+        re.IGNORECASE,
+    ),
+    steps="Steps in prose: use a numbered list",
+)
 
 
 # --- AI vocabulary list (Kobak et al. 2025, arXiv:2406.07016) ---
@@ -750,18 +765,13 @@ def _compute_nominalization_density(sentence_tokens: list[list], word_count: int
     return round(count / word_count * 1000, 2)
 
 
-# A colon, semicolon or dash between subject and verb almost always means the
-# parser joined two clauses: "Trigger: what fires each run ... or a schedule".
-CLAUSE_BREAKS = {":", ";", "—", "–", "--"}
-
-
 def _subject_verb_gaps(tokens: list) -> list[tuple[str, str, int]]:
     """(subject, verb, distance) for subjects SUBJECT_VERB_GAP or more words from their verb.
 
     Distance counts words as in "10 words apart", like readcheck: only tokens
     with a letter or digit, so masked code, spaces and markdown symbols add nothing.
     """
-    clean = [tok for tok in tokens if not tok.is_space and any(ch.isalnum() for ch in tok.text)]
+    clean = word_tokens(tokens)
     positions = {tok.i: idx for idx, tok in enumerate(clean)}
     gaps = []
     for tok in clean:
@@ -776,7 +786,7 @@ def _subject_verb_gaps(tokens: list) -> list[tuple[str, str, int]]:
         low, high = sorted((tok.i, head.i))
         if any(t.text in CLAUSE_BREAKS for t in tokens if low < t.i < high):
             continue
-        gaps.append((_shown_token(tok), _shown_token(head), distance))
+        gaps.append((shown_token(tok), shown_token(head), distance))
     return gaps
 
 
@@ -790,7 +800,7 @@ def _language_check(words: list[str]) -> tuple[float, str | None]:
 
     if not words:
         return 0.0, None
-    share = round(sum(1 for w in words if w in STOP_WORDS) / len(words), 3)
+    share = stopword_share(words, STOP_WORDS)
     if len(words) >= ENGLISH_CHECK_MIN_WORDS and share < ENGLISH_STOPWORD_FLOOR:
         return share, (
             f"The text does not look like English ({share:.0%} English function "
@@ -827,7 +837,7 @@ NOUN_STACK_NOUNS = 3
 
 
 def _stack_word(tok) -> bool:
-    return tok.pos_ in ("NOUN", "PROPN") and any(ch.isalpha() for ch in tok.text) and not _is_placeholder(tok)
+    return tok.pos_ in ("NOUN", "PROPN") and any(ch.isalpha() for ch in tok.text) and not is_placeholder(tok)
 
 
 def _common_noun(tok) -> bool:
@@ -918,11 +928,11 @@ def _human_verbs_on_things(tokens: list) -> list[tuple[str, str]]:
         lower = tok.lower_
         thing = (
             lower in THING_PRONOUNS
-            or _is_placeholder(tok)
+            or is_placeholder(tok)
             or (tok.pos_ == "NOUN" and tok.lemma_.lower() not in PERSON_NOUNS)
         )
         if thing:
-            found.append((_shown_token(tok), verb.text))
+            found.append((shown_token(tok), verb.text))
     return found
 
 
@@ -958,8 +968,8 @@ def _clauses_without_that(tokens: list) -> list[tuple[str, str]]:
         if not finite or subject.left_edge.i != head.i + 1 or head.lemma_.lower() in ADVERBIAL_HEADS:
             continue
         doc = verb.doc
-        phrase = " ".join(_shown_token(t) for t in doc[head.i:verb.i + 1] if not t.is_space)
-        found.append((_shown_token(head), phrase))
+        phrase = " ".join(shown_token(t) for t in doc[head.i:verb.i + 1] if not t.is_space)
+        found.append((shown_token(head), phrase))
     return found
 
 
@@ -984,13 +994,13 @@ def _compute_textstat_metrics(text: str, sentence_tokens: list[list]) -> dict:
     if not text.strip():
         return {"smog_index": 0, "dale_chall_score": 0, "difficult_word_rate": 0}
 
-    word_tokens = [
+    scored = [
         tok for tokens in sentence_tokens for tok in tokens
         if not tok.is_punct and not tok.is_space and tok.is_alpha and tok.pos_ != "PROPN"
-        and not _is_placeholder(tok)
+        and not is_placeholder(tok)
     ]
-    difficult = sum(1 for tok in word_tokens if textstat.is_difficult_word(tok.text))
-    denominator = len(word_tokens)
+    difficult = sum(1 for tok in scored if textstat.is_difficult_word(tok.text))
+    denominator = len(scored)
 
     return {
         "smog_index": round(textstat.smog_index(text), 2),
@@ -1130,13 +1140,13 @@ def _generate_findings(
     phrase_forms = [_phrase_form(sent.lower()) for sent in sentences]
     paragraph_hedges = _paragraph_hedge_issues(phrase_forms, paragraph_ids)
     buzzword_clusters = _buzzword_cluster_issues(
-        [_word_tokenize(sent) for sent in sentences], spacy_lemmas, paragraph_ids
+        [word_tokenize(sent) for sent in sentences], spacy_lemmas, paragraph_ids
     )
     last_paragraph = paragraph_ids[-1] if paragraph_ids else 0
 
     for idx, sent in enumerate(sentences):
         issues = []
-        sent_words = _word_tokenize(sent)
+        sent_words = word_tokenize(sent)
         tokens = sentence_tokens[idx]
 
         length = sentence_lengths[idx] if sentence_lengths else len(sent_words)
@@ -1220,7 +1230,7 @@ def _generate_findings(
 
         # Negation-then-correction frames
         negation_reported = False
-        for hit in _match_labels(sent, NEGATIVE_PARALLELISM_RES):
+        for hit in match_labels(sent, NEGATIVE_PARALLELISM_RES):
             issues.append(f"Negative parallelism: \"{hit}\": state the positive claim")
             negation_reported = True
             break
@@ -1228,7 +1238,7 @@ def _generate_findings(
         # Defensive negation tails, skipped when the sentence is already
         # reported above so one negation frame yields one issue.
         if not negation_reported:
-            for hit in _match_labels(sent, DEFENSIVE_NEGATION_RES):
+            for hit in match_labels(sent, DEFENSIVE_NEGATION_RES):
                 issues.append(
                     f"Defensive negation: \"{hit}\": cut the tail, the claim already stands"
                 )
@@ -1249,17 +1259,17 @@ def _generate_findings(
         # Markdown decoration is stripped so list items and bold text still
         # hit the sentence-start anchors.
         sent_anchor = MARKDOWN_PREFIX_RE.sub("", sent_stripped)
-        for hit in _match_labels(sent_anchor, SYCOPHANCY_RES):
+        for hit in match_labels(sent_anchor, SYCOPHANCY_RES):
             issues.append(f"Sycophantic opener: \"{hit}\": cut it and answer")
             break
 
         # Metadiscourse preamble (Hyland frame markers)
-        for hit in _match_labels(sent, THROAT_CLEARING_RES):
+        for hit in match_labels(sent, THROAT_CLEARING_RES):
             issues.append(f"Throat-clearing: \"{hit}\": state the point directly")
             break
 
         # Importance inflation via "decisive" (Wikipedia:Signs_of_AI_writing)
-        for hit in _match_labels(sent, DECISIVENESS_RES):
+        for hit in match_labels(sent, DECISIVENESS_RES):
             issues.append(
                 f"Importance inflation: \"{hit}\": name what actually changed"
             )
@@ -1348,7 +1358,7 @@ def _generate_findings(
             issues.append(buzzword_clusters[idx])
 
         if issues:
-            findings.append({"line": idx + 1, "sentence": _excerpt(shown[idx]), "issues": issues})
+            findings.append({"line": idx + 1, "sentence": excerpt(shown[idx]), "issues": issues})
 
     return findings
 
@@ -1432,3 +1442,113 @@ def metrics(doc, final_findings: list[dict]) -> dict:
         "language_warning": language_warning,
         **_compute_textstat_metrics(doc.read_text, tokens_by_sentence),
     }
+
+
+def metric_lines(result: dict) -> list[str]:
+    """The English metrics for the human report, with their thresholds."""
+    lines = []
+    density = result["ai_vocabulary_density"]
+    d_flag = " ⚠ High AI vocabulary density" if density > 10 else ""
+    lines.append(f"AI vocab density:    {density:.1f}/1000 words{d_flag}")
+
+    pvr = result["passive_voice_rate"]
+    pvr_flag = " ⚠ High passive voice rate" if pvr > 0.2 else ""
+    lines.append(f"Passive voice rate:  {pvr:.1%}{pvr_flag}")
+
+    fk = result["flesch_kincaid_grade"]
+    lines.append(f"Flesch-Kincaid:      {fk:.1f}")
+    lines.append(f"SMOG:                {result.get('smog_index', 0):.1f}")
+    lines.append(f"Dale-Chall:          {result.get('dale_chall_score', 0):.1f}")
+    lines.append(f"Difficult words:     {result.get('difficult_word_rate', 0):.1%}")
+    lines.append(
+        "Readability formulas explain roughly a quarter to a third of reader difficulty."
+    )
+
+    mtld = result.get("mtld")
+    if mtld is not None:
+        mtld_flag = " ⚠ AI-like (low lexical diversity)" if mtld < 50 else ""
+        lines.append(f"MTLD:                {mtld:.1f}{mtld_flag}")
+
+    hapax = result.get("hapax_ratio")
+    if hapax is not None:
+        hapax_flag = " ⚠ AI-like (low hapax ratio)" if hapax < 0.58 else ""
+        lines.append(f"Hapax ratio:         {hapax:.3f}{hapax_flag}")
+
+    yules = result.get("yules_k")
+    if yules is not None:
+        yules_flag = " ⚠ AI-like (high vocabulary repetition)" if yules > 100 else ""
+        lines.append(f"Yule's K:            {yules:.1f}{yules_flag}")
+
+    cr = result.get("contraction_rate", 0)
+    cr_note = " (formal/AI-like)" if cr == 0 and result["sentence_count"] > 3 else ""
+    lines.append(f"Contraction rate:    {cr:.2f}/sentence{cr_note}")
+
+    t2 = result.get("tier2_density", 0)
+    lines.append(f"Tier-2 density:      {t2:.1f}/1000 words (flagged only in clusters)")
+
+    c10 = result.get("kobak_common10_density", 0)
+    c10_flag = " ⚠ Kobak common-10 cluster" if c10 > 20 else ""
+    lines.append(f"Kobak common-10:     {c10:.1f}/1000 words{c10_flag}")
+
+    em = result.get("em_dash_count", 0)
+    em_note = " (house style: remove)" if em else ""
+    lines.append(f"Em dashes:           {em}{em_note}")
+    spaced = result.get("spaced_dash_count", 0)
+    spaced_note = " (house style: remove)" if spaced else ""
+    lines.append(f"Spaced dashes:       {spaced}{spaced_note}")
+    curly = result.get("curly_quote_count", 0)
+    if curly:
+        lines.append(f"Curly quotes:        {curly} (weak alone: editors curl quotes too)")
+
+    templates = result.get("syntactic_templates")
+    if templates is not None:
+        tr = templates["template_rate"]
+        lines.append(
+            f"Template rate:       {tr:.3f} "
+            f"({templates['pos_token_count']} POS tokens; rises with length, "
+            f"compare like-sized texts only)"
+        )
+
+    coordinations = result.get("coordination_lengths") or {}
+    if any(coordinations.values()):
+        lines.append(
+            f"Coordinations:       {coordinations['pairs']} pairs, "
+            f"{coordinations['triads']} triads, {coordinations['longer']} longer "
+            f"(no threshold, compare like-sized texts only)"
+        )
+
+    stacks = result.get("noun_stacks") or []
+    if stacks:
+        lines.append(
+            f"Noun stacks:         {len(stacks)} ({', '.join(stacks[:5])}"
+            f"{', ...' if len(stacks) > 5 else ''})"
+        )
+
+    human = result.get("human_verbs") or []
+    if human:
+        lines.append(
+            f"Human verbs:         {len(human)} ({', '.join(human[:5])}"
+            f"{', ...' if len(human) > 5 else ''})"
+        )
+
+    markers = result.get("signature_markers") or {}
+    if markers:
+        rendered = ", ".join(f"{k}×{v}" for k, v in sorted(markers.items()))
+        lines.append(f"Signature markers:   {rendered}")
+    return lines
+
+
+PROFILE = Profile(
+    name="en",
+    model="en_core_web_sm",
+    word_re=ASCII_WORD_RE,
+    requirement_re=REQUIREMENT_RE,
+    heading_issue_prefixes=HEADING_ISSUE_PREFIXES,
+    bold_label_message=BOLD_LABEL_MESSAGE,
+    repeat_message=REPEAT_MESSAGE,
+    visuals=VISUALS,
+    findings=findings,
+    metrics=metrics,
+    empty_metrics=empty_metrics,
+    metric_lines=metric_lines,
+)
