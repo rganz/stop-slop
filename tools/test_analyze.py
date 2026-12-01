@@ -2328,18 +2328,44 @@ class TestGermanSkillSpelling:
         assert not re.search("[„“”«»‹›]", prose)
 
 
-class TestGermanCatalogCoverage:
-    """The German catalog names every German check, so a finding can be looked up."""
+def _findings_table() -> dict[str, str]:
+    """Label to its "Art" cell, from the table under "Befunde des Slopometers" in phrasen.md.
+    A row may name several labels, separated by commas."""
+    text = (REPO / "references" / "de" / "phrasen.md").read_text(encoding="utf-8")
+    section = text.split("\n## Befunde des Slopometers\n", 1)[1].split("\n## ", 1)[0]
+    rows = {}
+    for line in section.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if cells[0] == "Befund" or set(cells[0]) <= {"-"}:
+            continue
+        for label in cells[0].split(", "):
+            rows[label] = cells[1]
+    return rows
 
-    def test_catalog_explains_every_german_finding(self, analyze_module):
+
+def _table_kind(check) -> str:
+    """The "Art" cell that the catalog shows for a check in the registry."""
+    ch = ", nur `ch`" if check.ch_only else ""
+    if check.kind == "document":
+        return "Dokumentprüfung"
+    if check.kind == "exact":
+        return "exakt" + ch
+    if not check.reports:
+        return "Kennzahl"
+    calibration = check.calibration
+    threshold = f"{calibration.threshold} " if calibration.threshold else ""
+    return f"kalibriert, {threshold}{calibration.real} von {calibration.labeled}{ch}"
+
+
+class TestGermanCatalogCoverage:
+    """The findings table in phrasen.md lists every German check with its kind and calibration, as the
+    profile's registry declares them, so a finding can be looked up and a rate can't drift."""
+
+    def test_findings_table_matches_the_registry(self, analyze_module):
         de = analyze_module.slopcore.profile("de")
-        labels = {label for label, _, _ in de.TELLS} | {label for label, _, _ in de.VARIANT_RULES}
-        labels |= {"Wort aus Deutschland", "Eszett", "Anführungszeichen", "Tausendertrennzeichen",
-                   "Geldbetrag", "Platzhalter", "Chatbot-Artefakt"}
-        labels |= {"Satzklammer", "Genitivkette", "Langes Kompositum", "Funktionsverbgefüge", "Nominalstil",
-                   "Komma vor und", "Langer Satz"}
-        catalog = "".join(p.read_text(encoding="utf-8") for p in GERMAN_SKILL_FILES)
-        assert not sorted(label for label in labels if label not in catalog)
+        assert _findings_table() == {label: _table_kind(check) for label, check in de.CHECKS.items()}
 
 
 SLOPOMETER_DOC = REPO / "references" / "slopometer.md"

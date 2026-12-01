@@ -1,13 +1,16 @@
 """German language profile for the stop-slop analyzer.
 
 Word lists, checks, thresholds and messages for German text. Finding
-messages are German, in Swiss spelling. The core (slopcore) calls the entry
-points at the end of this module.
+messages are German, in Swiss spelling. CHECKS near the end declares each
+Check once: its label, kind, variant, calibration, whether headings keep it
+and its message. The core (slopcore) calls the entry points at the end of
+this module.
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 from slopcore import (
     CHAT_ARTIFACT_RE,
@@ -71,9 +74,56 @@ def keeps_sentence(before: str, after: str) -> bool:
     return bool(ORDINAL_END_RE.search(before) and ORDINAL_NOUN_RE.match(after))
 
 
-# Messages of the document-wide checks in slopcore.
-BOLD_LABEL_MESSAGE = 'Fetter Feldname: "{label}": den Satz ohne Feldnamen schreiben'
-REPEAT_MESSAGE = "Wiederholt Satz {sentence}: einmal sagen genügt"
+# The message forms. Most findings quote their match.
+QUOTED = '{label}: "{match}": {advice}'
+UNQUOTED = "{label}: {match}: {advice}"
+
+
+@dataclass(frozen=True)
+class Calibration:
+    """Real matches among the labeled matches on the calibration corpus. threshold
+    names the values that were labeled, for a check with a threshold."""
+
+    real: int
+    labeled: int
+    threshold: str = ""
+
+
+@dataclass(frozen=True)
+class Check:
+    """One German Check (GLOSSARY.md), declared once in CHECKS.
+
+    kind is "exact", "lookup" or "document" (the document-wide checks in
+    slopcore). advice is a str.format template: it may name fields that the
+    matcher passes to message(), and a literal brace must be doubled.
+    pattern is the regular expression of a Lookup that matches on the masked
+    sentence; the other checks have their own matcher.
+    """
+
+    label: str
+    kind: str
+    advice: str
+    ch_only: bool = False
+    in_headings: bool = False
+    calibration: Calibration | None = None
+    pattern: str | None = None
+    form: str = QUOTED
+
+    @property
+    def reports(self) -> bool:
+        """True when the check adds findings: an Exact or document check, or a calibrated Lookup,
+        where at least 2 of 3 of at least 10 labeled matches are real."""
+        if self.kind != "lookup":
+            return True
+        rate = self.calibration
+        return rate is not None and rate.labeled >= 10 and 3 * rate.real >= 2 * rate.labeled
+
+    def runs(self, variant: str | None) -> bool:
+        return not self.ch_only or variant == "ch"
+
+    def message(self, match: str, **detail) -> str:
+        return self.form.format(label=self.label, match=match, advice=self.advice.format(**detail))
+
 
 # --- Swiss character checks (variant ch) ---
 # They match exact characters, so they produce findings without calibration
@@ -97,14 +147,6 @@ MONEY_COMMA_RE = re.compile(
     rf"(?:\b(?:CHF|SFr\.|Fr\.)\s?{_AMOUNT}(?!\d))|(?<![\d'’.,]){_AMOUNT}(?!\d)\s?(?:CHF|Franken|Fr\.)"
 )
 
-# Findings that a heading keeps. Headings get only word-choice findings, and
-# spelling is word choice.
-HEADING_ISSUE_PREFIXES: tuple[str, ...] = (
-    "Eszett:", "Anführungszeichen:", "Tausendertrennzeichen:", "Geldbetrag:", "Wort aus Deutschland:",
-    "Platzhalter:", "Chatbot-Artefakt:",
-)
-
-
 def _swiss_spelling(word: str) -> str:
     return word.replace("ß", "ss").replace("ẞ", "SS")
 
@@ -112,7 +154,7 @@ def _swiss_spelling(word: str) -> str:
 def _eszett_issues(sentence: str) -> list[str]:
     """One issue per word with "ß". Code and quotes are masked in sentence."""
     words = list(dict.fromkeys(ESZETT_WORD_RE.findall(sentence)))
-    return [f'Eszett: "{w}": in der Schweiz "{_swiss_spelling(w)}" schreiben' for w in words]
+    return [CHECKS["Eszett"].message(w, swiss=_swiss_spelling(w)) for w in words]
 
 
 def _quote_issues(prose: str) -> list[str]:
@@ -121,22 +163,17 @@ def _quote_issues(prose: str) -> list[str]:
     found = [m.group(0)[0] for m in QUOTE_PAIR_RE.finditer(prose)]
     found += QUOTE_OPENER_RE.findall(QUOTE_PAIR_RE.sub(" ", prose))
     styles = list(dict.fromkeys(QUOTE_STYLES[mark] for mark in found))
-    return [f'Anführungszeichen: {style}: gerade Anführungszeichen "…" verwenden' for style in styles]
+    return [CHECKS["Anführungszeichen"].message(style) for style in styles]
 
 
 def _money_issues(prose: str) -> list[str]:
     amounts = list(dict.fromkeys(MONEY_COMMA_RE.findall(prose)))
-    return [
-        f'Geldbetrag: "{a}": in der Schweiz "{re.sub(r",(?=\d{2}|[–-])", ".", a)}" schreiben' for a in amounts
-    ]
+    return [CHECKS["Geldbetrag"].message(a, swiss=re.sub(r",(?=\d{2}|[–-])", ".", a)) for a in amounts]
 
 
 def _thousands_issues(prose: str) -> list[str]:
     numbers = list(dict.fromkeys(THOUSANDS_POINT_RE.findall(prose)))
-    return [
-        f'Tausendertrennzeichen: "{n}": in der Schweiz "{n.replace(".", chr(39))}" schreiben'
-        for n in numbers
-    ]
+    return [CHECKS["Tausendertrennzeichen"].message(n, swiss=n.replace(".", "'")) for n in numbers]
 
 
 _readability = None
@@ -173,11 +210,10 @@ def _stopword_share(words: list[str]) -> float:
 
 
 # --- Lookups: German tells and ch variant rules ---
-# Lookups (GLOSSARY.md). Each produces findings only once at least 2 of 3 of its matches
-# on the calibration corpus are real (docs/spec-german.md); until then it
-# counts in the german_lookups metric. The tells follow the pattern catalog of
-# LOGIN's vermenschlichen (MIT), the variant rules the owner's rules for ch.
-# Matched on the sentence with code and quotes masked.
+# Lookups (GLOSSARY.md), which report only once calibrated (see CHECKS). The
+# tells follow the pattern catalog of LOGIN's vermenschlichen (MIT), the variant
+# rules the owner's rules for ch. Matched on the sentence with code and quotes
+# masked.
 
 _ROLE_ADJ = (
     r"(?:bedeutende|zentrale|wichtige|entscheidende|wesentliche|tragende|massgebliche|maßgebliche"
@@ -188,77 +224,83 @@ _NUMBER_AFTER_ETWA = (
     r"|\w+zig|\w*hundert\w*|\w*tausend\w*|die Hälfte|doppelt|gleich|so|halb|ebenso)\b"
 )
 
-# (label, pattern, advice). The message is: label: "match": advice.
+
+def _lookup(label: str, pattern: str, advice: str, calibration: Calibration | None = None,
+            ch_only: bool = False) -> Check:
+    """A Lookup that matches its pattern on the masked sentence. The message is: label: "match": advice."""
+    return Check(label, "lookup", advice, ch_only=ch_only, calibration=calibration, pattern=pattern)
+
+
 TELLS = [
-    ("Bedeutung aufgebläht",
-     rf"\bspiel(?:t|en|te|ten) (?:dabei |hier |damit )?(?:eine|einer) {_ROLE_ADJ} Rolle"
-     r"|\bsteht als Zeugnis\b|\bmarkiert(?:e)? einen Wendepunkt\b|\bSchlüsselmoment\w*"
-     r"|\bfestigt(?:e)? (?:seinen|ihren) Ruf\b|\bunterstreicht (?:die|seine|ihre) Bedeutung\b"
-     r"|\bist (?:ein )?Teil (?:eines|einer) (?:grösseren|größeren|breiteren|umfassenderen)\b",
-     "sagen, was geschah"),
-    ("Relevanz angekündigt",
-     r"\b(?:Das|Dies) ist (?:besonders |deshalb |so )?wichtig, (?:weil|da|denn)\b"
-     r"|\bist mehr als nur (?:ein|eine)\b|\bMit Blick nach vorne?\b|\bfügt eine weitere Ebene hinzu\b"
-     r"|\bstatt einfach nur\b|\bWarum \w+ (?:zählt|wichtig ist)\b",
-     "den Grund ohne Ankündigung nennen"),
-    ("Werbesprache",
-     r"\breiche[nrs]? kulturelle[nrs]? (?:Erbe|Teppich)|\beingebettet in\b|\bim Herzen (?:von|der|des)\b"
-     r"|\batemberaubend\w*|\bunbedingt (?:besuchen|sehenswert)\b|\bpulsierend\w*",
-     "neutral beschreiben"),
-    ("Helferton",
-     r"\bhilft (?:Ihnen|dir|euch) dabei\b|\bermöglicht es (?:Ihnen|dir|euch)\b"
-     r"|\bmacht es (?:Ihnen |dir |euch )?leichter\b",
-     "sagen, was passiert"),
-    ("Debattenrahmung",
-     r"\blöste eine (?:breite|intensive|lebhafte|öffentliche|kontroverse) (?:Debatte|Diskussion) aus\b"
-     r"|\bbeteiligte sich an (?:öffentlichen )?Diskussionen über\b|\bDiese Unterscheidung ist wichtig\b"
-     r"|\bprägte (?:die|eine) (?:Diskussion|Debatte|Auseinandersetzung) (?:über|um)\b"
-     r"|\bregte eine (?:breitere|grundsätzliche) (?:Diskussion|Debatte|Reflexion) an\b",
-     "sagen, wer was diskutiert hat, oder streichen"),
-    ("Bekanntheit behauptet",
-     r"\bfand Beachtung in\b"
-     r"|\bwurde in (?:zahlreichen |verschiedenen )?(?:nationalen|überregionalen|internationalen) Medien"
-     r" (?:besprochen|erwähnt|vorgestellt)\b|\bbreite mediale Aufmerksamkeit\b",
-     "das Ereignis nennen und belegen"),
-    ("Online-Präsenz",
-     r"\b(?:aktive|starke|digitale) (?:Präsenz|Präsens) in (?:den )?sozialen Medien\b"
-     r"|\bstarke (?:digitale|Online-)Präsenz\b",
-     "streichen oder das Konto verlinken"),
-    ("Selbstkommentar",
-     r"\bEs ist (?:wichtig|erwähnenswert|bemerkenswert) zu (?:beachten|erwähnen|betonen)\b"
-     r"|\bErwähnenswert ist\b|\bEs sei (?:darauf )?hingewiesen\b|\bKeine Diskussion\b.{0,40}\bwäre vollständig\b",
-     "streichen"),
-    ("Schlussformel",
-     r"^(?:Insgesamt zeigt sich|Zusammenfassend|Abschliessend lässt sich|Abschließend lässt sich|Alles in allem)\b",
-     "streichen oder an den Anfang stellen"),
-    ("Absicherungsformel",
-     r"\bnicht umfassend dokumentiert\b|\bobwohl spezifische Details rar sind\b"
-     r"|\bbasierend auf (?:den )?verfügbaren Informationen\b|\bStand meines (?:letzten )?(?:Updates|Wissens)\b"
-     r"|\bbis zu meinem Wissensstand\b|\bist nicht zu verwechseln mit\b|\bbelegt für sich genommen nicht\b",
-     "sagen, was geprüft ist und was offen ist"),
-    ("Chatbot-Floskel",
-     r"^(?:Gerne|Natürlich|Sicherlich|Selbstverständlich|Klar)!|\bGute Frage[!.]"
-     r"|\bIch hoffe, (?:das|dies) hilft\b|\b(?:Du hast|Sie haben) (?:völlig |vollkommen |absolut )?recht[!.]"
-     r"|\bLass(?:en Sie)? mich wissen\b|\bGibt es noch etwas\b|\bHier ist eine (?:detailliertere )?Aufschlüsselung\b",
-     "streichen"),
-    ("Kontrastreflex", r"\bnicht nur\b[^.!?]*\bsondern auch\b", "die Aussage direkt machen"),
-    ("Konnektor am Satzanfang",
-     r"^(?:Darüber hinaus|Des Weiteren|Zudem|Ferner|Überdies|Nichtsdestotrotz|Zusätzlich(?! zu)|Ausserdem"
-     r"|Außerdem)\b",
-     "streichen oder den Zusammenhang nennen"),
-    ("Kopula umgangen",
-     r"\b(?:dient|dienen|diente|dienten|fungiert|fungieren|fungierte|fungierten) als\b"
-     r"|\b(?:stellt|stellen|stellte|stellten) (?:eine?[nmrs]?|keine?[nmrs]?)\b[^.,;:!?]{0,50}\bdar\b"
-     r"|\b(?:verfügt|verfügen|verfügte|verfügten) über\b",
-     '"ist" oder "hat" schreiben'),
+    _lookup("Bedeutung aufgebläht",
+        rf"\bspiel(?:t|en|te|ten) (?:dabei |hier |damit )?(?:eine|einer) {_ROLE_ADJ} Rolle"
+        r"|\bsteht als Zeugnis\b|\bmarkiert(?:e)? einen Wendepunkt\b|\bSchlüsselmoment\w*"
+        r"|\bfestigt(?:e)? (?:seinen|ihren) Ruf\b|\bunterstreicht (?:die|seine|ihre) Bedeutung\b"
+        r"|\bist (?:ein )?Teil (?:eines|einer) (?:grösseren|größeren|breiteren|umfassenderen)\b",
+        "sagen, was geschah"),
+    _lookup("Relevanz angekündigt",
+        r"\b(?:Das|Dies) ist (?:besonders |deshalb |so )?wichtig, (?:weil|da|denn)\b"
+        r"|\bist mehr als nur (?:ein|eine)\b|\bMit Blick nach vorne?\b|\bfügt eine weitere Ebene hinzu\b"
+        r"|\bstatt einfach nur\b|\bWarum \w+ (?:zählt|wichtig ist)\b",
+        "den Grund ohne Ankündigung nennen"),
+    _lookup("Werbesprache",
+        r"\breiche[nrs]? kulturelle[nrs]? (?:Erbe|Teppich)|\beingebettet in\b|\bim Herzen (?:von|der|des)\b"
+        r"|\batemberaubend\w*|\bunbedingt (?:besuchen|sehenswert)\b|\bpulsierend\w*",
+        "neutral beschreiben"),
+    _lookup("Helferton",
+        r"\bhilft (?:Ihnen|dir|euch) dabei\b|\bermöglicht es (?:Ihnen|dir|euch)\b"
+        r"|\bmacht es (?:Ihnen |dir |euch )?leichter\b",
+        "sagen, was passiert"),
+    _lookup("Debattenrahmung",
+        r"\blöste eine (?:breite|intensive|lebhafte|öffentliche|kontroverse) (?:Debatte|Diskussion) aus\b"
+        r"|\bbeteiligte sich an (?:öffentlichen )?Diskussionen über\b|\bDiese Unterscheidung ist wichtig\b"
+        r"|\bprägte (?:die|eine) (?:Diskussion|Debatte|Auseinandersetzung) (?:über|um)\b"
+        r"|\bregte eine (?:breitere|grundsätzliche) (?:Diskussion|Debatte|Reflexion) an\b",
+        "sagen, wer was diskutiert hat, oder streichen"),
+    _lookup("Bekanntheit behauptet",
+        r"\bfand Beachtung in\b"
+        r"|\bwurde in (?:zahlreichen |verschiedenen )?(?:nationalen|überregionalen|internationalen) Medien"
+        r" (?:besprochen|erwähnt|vorgestellt)\b|\bbreite mediale Aufmerksamkeit\b",
+        "das Ereignis nennen und belegen"),
+    _lookup("Online-Präsenz",
+        r"\b(?:aktive|starke|digitale) (?:Präsenz|Präsens) in (?:den )?sozialen Medien\b"
+        r"|\bstarke (?:digitale|Online-)Präsenz\b",
+        "streichen oder das Konto verlinken"),
+    _lookup("Selbstkommentar",
+        r"\bEs ist (?:wichtig|erwähnenswert|bemerkenswert) zu (?:beachten|erwähnen|betonen)\b"
+        r"|\bErwähnenswert ist\b|\bEs sei (?:darauf )?hingewiesen\b|\bKeine Diskussion\b.{0,40}\bwäre vollständig\b",
+        "streichen"),
+    _lookup("Schlussformel",
+        r"^(?:Insgesamt zeigt sich|Zusammenfassend|Abschliessend lässt sich|Abschließend lässt sich|Alles in allem)\b",
+        "streichen oder an den Anfang stellen"),
+    _lookup("Absicherungsformel",
+        r"\bnicht umfassend dokumentiert\b|\bobwohl spezifische Details rar sind\b"
+        r"|\bbasierend auf (?:den )?verfügbaren Informationen\b|\bStand meines (?:letzten )?(?:Updates|Wissens)\b"
+        r"|\bbis zu meinem Wissensstand\b|\bist nicht zu verwechseln mit\b|\bbelegt für sich genommen nicht\b",
+        "sagen, was geprüft ist und was offen ist"),
+    _lookup("Chatbot-Floskel",
+        r"^(?:Gerne|Natürlich|Sicherlich|Selbstverständlich|Klar)!|\bGute Frage[!.]"
+        r"|\bIch hoffe, (?:das|dies) hilft\b|\b(?:Du hast|Sie haben) (?:völlig |vollkommen |absolut )?recht[!.]"
+        r"|\bLass(?:en Sie)? mich wissen\b|\bGibt es noch etwas\b|\bHier ist eine (?:detailliertere )?Aufschlüsselung\b",
+        "streichen"),
+    _lookup("Kontrastreflex", r"\bnicht nur\b[^.!?]*\bsondern auch\b", "die Aussage direkt machen"),
+    _lookup("Konnektor am Satzanfang",
+        r"^(?:Darüber hinaus|Des Weiteren|Zudem|Ferner|Überdies|Nichtsdestotrotz|Zusätzlich(?! zu)|Ausserdem"
+        r"|Außerdem)\b",
+        "streichen oder den Zusammenhang nennen", Calibration(188, 199)),
+    _lookup("Kopula umgangen",
+        r"\b(?:dient|dienen|diente|dienten|fungiert|fungieren|fungierte|fungierten) als\b"
+        r"|\b(?:stellt|stellen|stellte|stellten) (?:eine?[nmrs]?|keine?[nmrs]?)\b[^.,;:!?]{0,50}\bdar\b"
+        r"|\b(?:verfügt|verfügen|verfügte|verfügten) über\b",
+        '"ist" oder "hat" schreiben'),
     # The German form of ", highlighting ..." and ", ensuring ...": a tail that
     # interprets what the sentence said. "wodurch" with a plain cause stays out.
-    ("Angehängte Deutung",
-     r",\s*(?:was|wodurch|womit)\b[^.!?,]{0,80}?\b(?:unterstreicht|unterstrich|unterstrichen|hervorhebt"
-     r"|hervorgehoben|verdeutlicht|verdeutlichte|widerspiegelt|widerspiegelte|widergespiegelt|betont|betonte"
-     r"|gewährleistet|sichergestellt|sicherstellt|gestärkt|stärkt|stärkte|gefestigt|festigt|festigte)\b"
-     r"|,\s*was (?:deutlich |klar )?(?:zeigt|zeigte|belegt|belegte), (?:dass|wie)\b",
-     "streichen oder die Folge belegen"),
+    _lookup("Angehängte Deutung",
+        r",\s*(?:was|wodurch|womit)\b[^.!?,]{0,80}?\b(?:unterstreicht|unterstrich|unterstrichen|hervorhebt"
+        r"|hervorgehoben|verdeutlicht|verdeutlichte|widerspiegelt|widerspiegelte|widergespiegelt|betont|betonte"
+        r"|gewährleistet|sichergestellt|sicherstellt|gestärkt|stärkt|stärkte|gefestigt|festigt|festigte)\b"
+        r"|,\s*was (?:deutlich |klar )?(?:zeigt|zeigte|belegt|belegte), (?:dass|wie)\b",
+        "streichen oder die Folge belegen"),
 ]
 
 # Words used in Germany where Switzerland has its own standard form, from the
@@ -279,8 +321,9 @@ GERMANY_WORDS = [
 ]
 
 VARIANT_RULES = [
-    ("Salär", r"\b\w*[Ss]alär\w*", '"Lohn" schreiben'),
-    ("etwa als Beispiel", rf"(?:,|\bwie)\s+etwa\b(?!\s+(?:{_NUMBER_AFTER_ETWA}))", '"z.B." schreiben'),
+    _lookup("Salär", r"\b\w*[Ss]alär\w*", '"Lohn" schreiben', ch_only=True),
+    _lookup("etwa als Beispiel", rf"(?:,|\bwie)\s+etwa\b(?!\s+(?:{_NUMBER_AFTER_ETWA}))", '"z.B." schreiben',
+            Calibration(35, 36), ch_only=True),
 ]
 
 # Exact checks (GLOSSARY.md): fixed strings with one meaning, so they produce
@@ -290,20 +333,7 @@ PLACEHOLDER_RE = re.compile(
     r"|\bTT\.MM\.JJJJ\b|\b20\d\d-XX-XX\b|\bhier Details ergänzen\b"
 )
 
-# Checks whose matches are real often enough to report each one: 2 of 3 or
-# better on the calibration corpus, over at least 10 labeled matches, because a
-# handful of matches can't show a rate. The changelog records each rate.
-# Konnektor am Satzanfang 188 of 199, etwa als Beispiel 35 of 36, Wort aus
-# Deutschland 88 of 105 (labeled 2026-11-30). The checks that read the parse,
-# labeled 2026-12-01 on samples: Satzklammer and Langer Satz at their
-# thresholds below, Komma vor und 98 of 108, Funktionsverbgefüge 59 of 71.
-CALIBRATED: set[str] = {
-    "Konnektor am Satzanfang", "etwa als Beispiel", "Wort aus Deutschland",
-    "Satzklammer", "Langer Satz", "Komma vor und", "Funktionsverbgefüge",
-}
-
-_TELL_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in TELLS]
-_VARIANT_RULE_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in VARIANT_RULES]
+_PATTERN_RES = [(check, re.compile(check.pattern, re.IGNORECASE)) for check in TELLS + VARIANT_RULES]
 # A word inside a name stays out: after a hyphen ("Rudolf-Virchow-Krankenhaus")
 # or after "Deutsche" ("Deutsche Krankenhausgesellschaft"). Both were false
 # positives on the calibration corpus.
@@ -316,21 +346,21 @@ _GERMANY_RES = [
 ]
 
 
-def _lookup_matches(label: str, pattern: re.Pattern, advice: str, sentence: str) -> list[tuple[str, str]]:
-    return [(label, f'{label}: "{m.group(0).strip(" ,")}": {advice}') for m in pattern.finditer(sentence)]
+def _lookup_matches(check: Check, pattern: re.Pattern, sentence: str, **detail) -> list[tuple[str, str]]:
+    return [(check.label, check.message(m.group(0).strip(" ,"), **detail)) for m in pattern.finditer(sentence)]
 
 
 def _sentence_tells(sentence: str, variant: str | None) -> list[tuple[str, str]]:
     """(label, message) for each lookup match in a sentence with code and quotes masked."""
     sentence = MARKDOWN_PREFIX_RE.sub("", sentence.strip())
     matches = []
-    for label, pattern, advice in _TELL_RES:
-        matches += _lookup_matches(label, pattern, advice, sentence)
-    if variant == "ch":
-        for label, pattern, advice in _VARIANT_RULE_RES:
-            matches += _lookup_matches(label, pattern, advice, sentence)
+    for check, pattern in _PATTERN_RES:
+        if check.runs(variant):
+            matches += _lookup_matches(check, pattern, sentence)
+    germany = CHECKS["Wort aus Deutschland"]
+    if germany.runs(variant):
         for pattern, swiss in _GERMANY_RES:
-            matches += _lookup_matches("Wort aus Deutschland", pattern, f"in der Schweiz {swiss}", sentence)
+            matches += _lookup_matches(germany, pattern, sentence, swiss=swiss)
     return matches
 
 
@@ -340,7 +370,7 @@ def _sentence_tells(sentence: str, variant: str | None) -> list[tuple[str, str]]
 # a conjunction to the first conjunct and "cj" the next conjunct to it.
 
 # More words than this between the finite verb and the verb at the clause end.
-# Calibrated: 22 of 32 brackets of 12 words or more were real, none under 10.
+# Calibrated at this value (CHECKS): no bracket under 10 words was real.
 BRACKET_SPAN = 11
 FINITE_AUX_TAGS = {"VAFIN", "VMFIN"}
 NONFINITE_TAGS = {"VVPP", "VAPP", "VMPP", "VVINF", "VAINF", "VMINF", "VVIZU"}
@@ -379,9 +409,7 @@ def _bracket_matches(tokens: list) -> list[tuple[str, str]]:
         span = len(_words(inside))
         if span > BRACKET_SPAN:
             pair = f"{_shown_token(finite)} … {_shown_token(end)}"
-            matches.append((
-                "Satzklammer", f'Satzklammer: "{pair}": {span} Wörter in der Klammer, umstellen oder teilen'
-            ))
+            matches.append(("Satzklammer", CHECKS["Satzklammer"].message(pair, span=span)))
     return matches
 
 
@@ -405,7 +433,7 @@ def _genitive_matches(tokens: list) -> list[tuple[str, str]]:
             chain.append(current)
         if len(chain) >= GENITIVE_CHAIN:
             phrase = " ".join(_shown_token(tok) for tok in tokens if head.i <= tok.i <= chain[-1].i)
-            matches.append(("Genitivkette", f'Genitivkette: "{phrase}": auflösen'))
+            matches.append(("Genitivkette", CHECKS["Genitivkette"].message(phrase)))
     return matches
 
 
@@ -431,7 +459,8 @@ def _compound_matches(tokens: list) -> list[tuple[str, str]]:
             measure = f"{len(parts)} Teile"
         else:
             continue
-        matches.append(("Langes Kompositum", f'Langes Kompositum: "{_shown_token(tok)}": {measure}, auflösen'))
+        check = CHECKS["Langes Kompositum"]
+        matches.append((check.label, check.message(_shown_token(tok), measure=measure)))
     return matches
 
 
@@ -492,7 +521,7 @@ def _support_verb_matches(tokens: list) -> list[tuple[str, str]]:
         if not known and not any_action:
             continue
         phrase = f"{prep.text} {noun.text}" if prep is not None else noun.text
-        matches.append(("Funktionsverbgefüge", f'Funktionsverbgefüge: "{phrase} {lemma}": das Verb nehmen'))
+        matches.append(("Funktionsverbgefüge", CHECKS["Funktionsverbgefüge"].message(f"{phrase} {lemma}")))
     return matches
 
 
@@ -506,7 +535,7 @@ def _noun_style_matches(tokens: list) -> list[tuple[str, str]]:
     nouns = [tok.text for tok in tokens if tok.tag_ == "NN" and NOMINALIZATION_RE.search(tok.text)]
     if len(nouns) < NOMINAL_PER_SENTENCE:
         return []
-    return [("Nominalstil", f'Nominalstil: "{", ".join(nouns)}": Verben nehmen')]
+    return [("Nominalstil", CHECKS["Nominalstil"].message(", ".join(nouns)))]
 
 
 COORDINATORS = {"und", "oder"}
@@ -605,7 +634,7 @@ def _comma_matches(tokens: list) -> list[tuple[str, str]]:
                     break
                 node = node.head
         if not closed:
-            matches.append(("Komma vor und", f'Komma vor und: ", {conj.text}": Komma streichen'))
+            matches.append(("Komma vor und", CHECKS["Komma vor und"].message(f", {conj.text}")))
     return matches
 
 
@@ -615,13 +644,13 @@ def _parse_matches(tokens: list, variant: str | None) -> list[tuple[str, str]]:
         _bracket_matches(tokens) + _genitive_matches(tokens) + _compound_matches(tokens)
         + _support_verb_matches(tokens) + _noun_style_matches(tokens)
     )
-    if variant == "ch":
+    if CHECKS["Komma vor und"].runs(variant):
         matches += _comma_matches(tokens)
     return matches
 
 
-# Langer Satz: more words than this. Calibrated: 25 of 37 sentences of 28 words
-# or more were real, none from 20 to 27.
+# Langer Satz: more words than this. Calibrated at this value (CHECKS): no
+# sentence from 20 to 27 words was real.
 LONG_SENTENCE_WORDS = 27
 
 
@@ -629,7 +658,7 @@ def _sentence_structure_matches(tokens: list, length: int, variant: str | None) 
     """Matches of the checks on the build of a sentence: its length and its parse."""
     matches = []
     if length > LONG_SENTENCE_WORDS:
-        matches.append(("Langer Satz", f"Langer Satz ({length} Wörter): beim zweiten Verb neu anfangen"))
+        matches.append(("Langer Satz", CHECKS["Langer Satz"].message(str(length))))
     return matches + _parse_matches(tokens, variant)
 
 
@@ -650,11 +679,62 @@ def _sentence_matches(doc) -> list[list[tuple[str, str]]]:
 
 def _exact_issues(shown: str, sentence: str) -> list[str]:
     """Placeholders and chatbot debris. Debris sits in URLs, so it is read on the sentence as written."""
-    issues = [f'Platzhalter: "{m.group(0)}": ausfüllen' for m in PLACEHOLDER_RE.finditer(sentence)]
+    issues = [CHECKS["Platzhalter"].message(m.group(0)) for m in PLACEHOLDER_RE.finditer(sentence)]
     found = CHAT_ARTIFACT_RE.search(INLINE_CODE_RE.sub(" ", shown))
     if found:
-        issues.append(f'Chatbot-Artefakt: "{found.group(0)}": entfernen')
+        issues.append(CHECKS["Chatbot-Artefakt"].message(found.group(0)))
     return issues
+
+
+# --- The checks ---
+# Each German Check, declared once. A Lookup adds findings only once at least
+# 2 of 3 of at least 10 labeled matches on the calibration corpus are real
+# (docs/spec-german.md, Check.reports); until then it counts in the
+# german_lookups metric. The rates are recorded here and in the findings table
+# of references/de/phrasen.md, and a test keeps the two equal. Konnektor am
+# Satzanfang, etwa als Beispiel and Wort aus Deutschland were labeled on
+# 2026-11-30, the checks that read the parse on samples on 2026-12-01.
+# Headings keep only word-choice findings, and spelling is word choice.
+CHECKS: dict[str, Check] = {check.label: check for check in (
+    Check("Eszett", "exact", 'in der Schweiz "{swiss}" schreiben', ch_only=True, in_headings=True),
+    Check("Anführungszeichen", "exact", 'gerade Anführungszeichen "…" verwenden', ch_only=True,
+          in_headings=True, form=UNQUOTED),
+    Check("Tausendertrennzeichen", "exact", 'in der Schweiz "{swiss}" schreiben', ch_only=True,
+          in_headings=True),
+    Check("Geldbetrag", "exact", 'in der Schweiz "{swiss}" schreiben', ch_only=True, in_headings=True),
+    Check("Platzhalter", "exact", "ausfüllen", in_headings=True),
+    Check("Chatbot-Artefakt", "exact", "entfernen", in_headings=True),
+    *TELLS,
+    *VARIANT_RULES,
+    Check("Wort aus Deutschland", "lookup", "in der Schweiz {swiss}", ch_only=True, in_headings=True,
+          calibration=Calibration(88, 105)),
+    Check("Satzklammer", "lookup", "{span} Wörter in der Klammer, umstellen oder teilen",
+          calibration=Calibration(22, 32, f"ab {BRACKET_SPAN + 1} Wörtern")),
+    Check("Langer Satz", "lookup", "beim zweiten Verb neu anfangen",
+          calibration=Calibration(25, 37, f"ab {LONG_SENTENCE_WORDS + 1} Wörtern"),
+          form="{label} ({match} Wörter): {advice}"),
+    Check("Genitivkette", "lookup", "auflösen", calibration=Calibration(24, 100)),
+    Check("Langes Kompositum", "lookup", "{measure}, auflösen", calibration=Calibration(4, 80)),
+    Check("Funktionsverbgefüge", "lookup", "das Verb nehmen", calibration=Calibration(59, 71)),
+    # About 3 in 10 matches were real at every count from 2 to 6.
+    Check("Nominalstil", "lookup", "Verben nehmen"),
+    Check("Komma vor und", "lookup", "Komma streichen", ch_only=True, calibration=Calibration(98, 108)),
+    # The document-wide checks in slopcore. Their messages are templates that
+    # slopcore fills with {label} and {sentence}.
+    Check("Fetter Feldname", "document", "den Satz ohne Feldnamen schreiben"),
+    Check("Wiederholt Satz", "document", "einmal sagen genügt", form="{label} {match}: {advice}"),
+)}
+
+CALIBRATED: set[str] = {label for label, check in CHECKS.items() if check.kind == "lookup" and check.reports}
+HEADING_ISSUE_PREFIXES: tuple[str, ...] = tuple(f"{label}:" for label, check in CHECKS.items() if check.in_headings)
+# The character checks, in finding order: label, matcher, and whether it reads
+# the prose with code masked (True) or the sentence with code and quotes masked.
+_CHARACTER_CHECKS = (
+    ("Eszett", _eszett_issues, False), ("Anführungszeichen", _quote_issues, True),
+    ("Tausendertrennzeichen", _thousands_issues, True), ("Geldbetrag", _money_issues, True),
+)
+BOLD_LABEL_MESSAGE = CHECKS["Fetter Feldname"].message("{label}")
+REPEAT_MESSAGE = CHECKS["Wiederholt Satz"].message("{sentence}")
 
 
 def empty_metrics() -> dict:
@@ -670,12 +750,13 @@ def findings(doc) -> list[dict]:
     out = []
     for idx, sentence in enumerate(doc.sentences):
         issues: list[str] = []
-        if doc.variant == "ch":
-            prose = _mask_non_prose(doc.shown[idx], quotes=False)
-            issues += _eszett_issues(sentence)
-            issues += _quote_issues(prose)
-            issues += _thousands_issues(prose)
-            issues += _money_issues(prose)
+        prose = None
+        for label, check_issues, on_prose in _CHARACTER_CHECKS:
+            if not CHECKS[label].runs(doc.variant):
+                continue
+            if on_prose and prose is None:
+                prose = _mask_non_prose(doc.shown[idx], quotes=False)
+            issues += check_issues(prose if on_prose else sentence)
         issues += _exact_issues(doc.shown[idx], sentence)
         issues += [message for label, message in _sentence_matches(doc)[idx] if label in CALIBRATED]
         if issues:
