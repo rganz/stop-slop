@@ -1900,7 +1900,11 @@ class TestGermanTells:
         ("Kopula umgangen", "Der Gateway fungiert als Eingang für alle Anfragen."),
         ("Kopula umgangen", "Die Migration stellt eine grosse Herausforderung dar."),
         ("Debattenrahmung", "Der Entscheid löste eine breite Debatte aus."),
-        ("Bekanntheit behauptet", "Die Firma unterhält eine aktive Präsenz in sozialen Medien."),
+        ("Online-Präsenz", "Die Firma unterhält eine aktive Präsenz in sozialen Medien."),
+        ("Bekanntheit behauptet", "Die Firma wurde in nationalen Medien besprochen."),
+        ("Debattenrahmung", "Der Entscheid prägte die Diskussion über den Datenschutz."),
+        ("Bedeutung aufgebläht", "Das Projekt ist Teil eines grösseren Wandels."),
+        ("Kopula umgangen", "Das Modul verfügt über einen Export."),
     ])
     def test_tell_counted(self, analyze_module, label, text):
         assert _tells(analyze_module, text).get(label) == 1
@@ -2079,8 +2083,8 @@ def _prose_only(markdown: str) -> str:
     return re.sub(r"`[^`\n]*`", " ", markdown)
 
 
-class TestGermanSkillFiles:
-    """The German skill follows its own ch rules, and its catalog explains every German finding."""
+class TestGermanSkillSpelling:
+    """The German skill files follow their own ch rules outside code."""
 
     def test_skill_files_exist(self):
         names = {p.name for p in GERMAN_SKILL_FILES}
@@ -2092,6 +2096,10 @@ class TestGermanSkillFiles:
         assert "ß" not in prose
         assert not re.search("[„“”«»‹›]", prose)
 
+
+class TestGermanCatalogCoverage:
+    """The German catalog names every German check, so a finding can be looked up."""
+
     def test_catalog_explains_every_german_finding(self, analyze_module):
         de = analyze_module.slopcore.profile("de")
         labels = {label for label, _, _ in de.TELLS} | {label for label, _, _ in de.VARIANT_RULES}
@@ -2100,9 +2108,13 @@ class TestGermanSkillFiles:
         catalog = "".join(p.read_text(encoding="utf-8") for p in GERMAN_SKILL_FILES)
         assert not sorted(label for label in labels if label not in catalog)
 
+
+class TestGermanSkillLinks:
+    """Every relative link in the German skill files points to an existing file."""
+
     @pytest.mark.parametrize("path", GERMAN_SKILL_FILES, ids=lambda p: p.name)
     def test_relative_links_resolve(self, path):
-        links = re.findall(r"\]\((?!https?://|#)([^)#\s]+)", path.read_text(encoding="utf-8"))
+        links = re.findall(r"\]\((?!https?://|#)([^)#\s]+)", _prose_only(path.read_text(encoding="utf-8")))
         assert not [link for link in links if not (path.parent / link).exists()]
 
 

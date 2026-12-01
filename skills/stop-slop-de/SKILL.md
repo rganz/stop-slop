@@ -23,26 +23,26 @@ Schreib Schweizer Hochdeutsch (`ch`), ausser der Nutzer sagt, das Publikum sei i
 - Das Schweizer Wort, wo es die übliche Form ist: Ferien, Spital, Velo, Offerte, Pendenz, Traktandum, Entscheid, innert. Streu keine Helvetismen ein, nur damit der Text schweizerisch klingt.
 - "der Gateway", "das E-Mail", "die Limite". (Hausregel für "der Gateway")
 
-Die ganze Liste mit Grammatik, Zahlen und Wortschatz steht in [Varianten](../../references/de/phrasen.md#varianten), die Wortliste nach Sachgebiet in [Helvetismen](../../references/de/helvetismen.md). "Hausregel" heisst: Die Regel geht über den Schweizer Standard hinaus, weil der Nutzer es so will.
+Die ganze Liste mit Grammatik, Zahlen und Wortschatz steht in [Varianten](../../references/de/phrasen.md#varianten), die Wortliste nach Sachgebiet in [Helvetismen](../../references/de/helvetismen.md). "Hausregel" heisst, dass die Regel über den Schweizer Standard hinausgeht, weil der Nutzer es so will.
 
 ## Vor dem Schreiben
 
-1. Nimm die verlangte Grösse wörtlich. "Eine kurze Notiz" ist eine Zeile. "Nur Titel und Links" sind ein Titel und Links. Eine Grösse oder Form, die der Nutzer nennt, ist die Obergrenze. Auch die kurze Fassung sagt, was die Folge ist: was kaputtgeht, was der Leser tun muss.
-2. Notier, was der Leser braucht: die Antwort, die Änderung, den Entscheid, die Aufgabe. Lass weg, was er anderswo sieht (Diff, Code, Oberfläche, verlinktes Ticket) und was gleich bleibt. Kürz Wörter, nicht Höflichkeit und keinen Schritt, den der Leser nicht selbst ableiten kann. Eine E-Mail behält ihren Dank.
-3. Wähl die Form für den Kanal aus der Tabelle. Setz eine Obergrenze, einen Satz oder Punkt pro Fakt, den der Leser braucht.
+1. Nimm die verlangte Grösse wörtlich. "Eine kurze Notiz" ist eine Zeile. "Nur Titel und Links" sind ein Titel und Links. Eine Grösse oder Form, die der Nutzer nennt, ist das Höchstmass. Auch die kurze Fassung sagt, was die Folge ist: was kaputtgeht, was der Leser tun muss.
+2. Notier, was der Leser braucht: die Antwort, die Änderung, den Entscheid, die Aufgabe. Lass weg, was er anderswo sieht (Diff, Code, Oberfläche, verlinktes Ticket) und was gleich bleibt. Kürz Wörter, nicht Höflichkeit und keinen Schritt, den der Leser nicht selbst ableiten kann. Ein E-Mail behält seinen Dank.
+3. Wähl die Form für den Kanal aus der Tabelle. Setz ein Höchstmass, einen Satz oder Punkt pro Fakt, den der Leser braucht.
 4. Wenn du in eine bestehende Datei schreibst, lies zuerst den Text um die Stelle herum. Übernimm Länge und Stil der Kommentare, Abschnitte und Begriffe.
 
-| Kanal | Form | Obergrenze |
+| Kanal | Form | Höchstmass |
 |-------|------|------------|
 | Chat-Antwort oder Erklärung | Zuerst die Antwort, in den Worten des Lesers | 3 bis 5 Sätze, ausser er will mehr |
 | Status-Update oder "Was fehlt noch?" | Erster Satz: was es für den Leser heisst (fertig oder nicht, was er tun muss). Dann kurz der Grund | 4 Sätze |
-| Störung oder Analyse | Auswirkung und Ursache zuerst, dann die Behebung, Folgeaufgaben mit Verantwortlichen als Liste | 8 Zeilen |
+| Störung oder Analyse | Auswirkung und Ursache zuerst, dann die Behebung, Folgeaufgaben mit Verantwortlichen als Liste | 8 Sätze |
 | MR-Beschreibung | Was sich ändert und warum, ohne aufzuzählen, was der Diff zeigt, dazu höchstens 5 Punkte zum Prüfen | 2 Sätze und 5 Punkte |
 | Ticket oder Review-Kommentar | Schlichte Sätze, ab drei Fakten eine Liste, keine Überschriften und Tabellen | 6 Sätze |
 | E-Mail oder Chat-Nachricht | Anrede, die Nachricht, wie es weitergeht, Dank, kurze Sätze in der Stimme des Absenders, keine Aufzählung, kein Fettdruck | 6 Sätze |
 | Code-Kommentar | Sprache und Stil der Datei, der Grund statt der Schritte | 1 bis 2 Zeilen |
 | Ergänzung in README oder Doku | Ein Satz an der Stelle, wo der Leser sucht, mit Link zur Quelle | 3 Sätze |
-| ADR oder Konzept | Die Überschriften der Vorlage, der Entscheid in einem Satz, Kontext und Folgen als Punkte | 1 Seite |
+| ADR oder Konzept | Die Überschriften der Vorlage, der Entscheid in einem Satz, Kontext und Folgen als Punkte | 1 Satz für den Entscheid, je 5 Punkte |
 | Plan | Was du hinzufügst oder änderst, nicht was bleibt | 1 Zeile pro Änderung |
 
 Commit-Meldungen sind englisch, dafür gilt stop-slop. Tabellen sind für Vergleiche mehrerer Dinge nach mehreren Merkmalen. Überschriften braucht nur ein Text, der länger als ein Bildschirm ist.
@@ -50,17 +50,17 @@ Commit-Meldungen sind englisch, dafür gilt stop-slop. Tabellen sind für Vergle
 ## Beim Schreiben
 
 - Fang mit dem Punkt an. Der erste Satz trägt die Antwort, die Änderung oder die Folge.
-- Nimm die Wörter des Lesers: Beschriftungen der Oberfläche, Produktnamen, die Begriffe aus der Anfrage. Ersetz interne Codenamen und Variablennamen, die der Leser nicht kennt. Am Ende einer langen Sitzung schreib für jemanden, der nicht dabei war, und erklär jede Bezeichnung, die während der Arbeit entstanden ist.
-- Sag nur, was du geprüft hast, und zeig es mit einer Zahl, einem Namen, einer Datei oder einem Ergebnis. Eine ungeprüfte Ursache nennst du einmal als Vermutung. Erfinde keine Motive, keine Zustimmung, keine Vorgeschichte und keinen Erfolg. Schreib eine Aussage einer genannten Quelle zu, nicht "Studien" oder "Experten".
+- Nimm die Wörter des Lesers: Beschriftungen der Oberfläche, Produktnamen, die Begriffe aus der Anfrage. Ersetz interne Codenamen und Variablennamen, die der Leser nicht kennt. Am Ende einer langen Sitzung schreibst du für jemanden, der nicht dabei war, und erklärst jede Bezeichnung, die während der Arbeit entstanden ist.
+- Sag nur, was du geprüft hast, und zeig es mit einer Zahl, einem Namen, einer Datei oder einem Ergebnis. Eine ungeprüfte Ursache nennst du einmal als Vermutung. Erfinde keine Motive, keine Zustimmung, keine Vorgeschichte und keinen Erfolg. Schreib eine Aussage einer genannten Quelle zu, nicht "Studien" oder "Experten". Erfinde nie Quellen, Links, ISBN oder DOI und belege nur, was die Quelle sagt. Trag keine Meinung als Fakt ein. Glätte Probleme nicht weg. Was nicht funktioniert hat, steht im Text. Siehe [Belege](../../references/de/phrasen.md#belege-und-quellen).
 - Nenn, wer handelt. Software zählt als Handelnde. Das Passiv passt, wenn das Behandelte das Thema ist. Gib Dingen das schlichte Verb für das, was sie tun (liest, gibt zurück, lehnt ab), und lass menschliche Verben (schluckt, vergisst, will) für Menschen.
 - Schreib "ist" und "hat", wo sie passen. "Die Tabelle ist die Grundlage" statt "Die Tabelle dient als Grundlage". Siehe [Kopula](../../references/de/strukturen.md#kopula-umgangen).
 - Nimm das schlichte Verb: "schrieb" statt "verfasste", "half" statt "leistete Unterstützung", "nutzte" statt "bediente sich". Löse Funktionsverbgefüge und Nominalketten in Verben auf: "nachdem wir die Unterlagen geprüft haben" statt "nach Durchführung der Prüfung der Unterlagen". Siehe [Nominalstil](../../references/de/strukturen.md#nominalstil-und-funktionsverbgefüge).
-- Halt die Verbklammer kurz. Zwischen "hat" und dem Partizip, zwischen "wird" und dem Infinitiv stehen höchstens etwa acht Wörter. Sonst stell um oder teil den Satz. Siehe [Satzklammer](../../references/de/strukturen.md#satzklammer).
-- Bau keine langen Komposita und Genitivketten. Ab drei Gliedern löst du auf: "die Liste der Kunden, deren Rechnung offen ist" statt "die Offene-Rechnungen-Kundenliste" oder "die Liste der Kunden der Abteilung des Verkaufs". Siehe [Komposita](../../references/de/strukturen.md#komposita-und-genitivketten).
+- Halt die Verbklammer kurz. Zwischen "hat" und dem Partizip, zwischen "wird" und dem Infinitiv stehen höchstens etwa acht Wörter. Der Wert ist vorläufig, bis die Kalibrierung einen liefert. Sonst stell um oder teil den Satz. Siehe [Satzklammer](../../references/de/strukturen.md#satzklammer).
+- Bau keine langen Komposita und Genitivketten. Ab drei Gliedern (ein vorläufiger Wert) löst du auf: "die Liste der Kunden, deren Rechnung offen ist" statt "die Offene-Rechnungen-Kundenliste" oder "die Liste der Kunden der Abteilung des Verkaufs". Siehe [Komposita](../../references/de/strukturen.md#komposita-und-genitivketten).
 - Sag jeden Fakt einmal. Nach einer klaren Aussage hör auf: keine zweite Erklärung, keine Lehre daraus, kein "entscheidend" oder "zentral" als Etikett.
 - Beschreib, was ist, nicht wie es dazu kam. Eine erste Fassung hat kein "neu", "bisher" oder "statt". Der Leser kennt deine Anweisungen und deine Arbeitsschritte nicht. Lass "wie gewünscht", die verwendeten Skills, Analysewerte und Hinweise auf Prüfungen weg.
-- Wenn du als der Nutzer schreibst (sein Kommentar, seine E-Mail), behalt seine Sätze und Gründe. Korrigier Tippfehler. Füg keine Argumente, Risiken oder Zusammenfassungen hinzu.
-- Halt Sätze unter etwa 25 Wörtern. Kein Semikolon in Prosa, mach zwei Sätze daraus. (Hausregel) Parallele Dinge (Folgeaufgaben, Optionen, Schritte) gehören in eine Liste. Die Länge eines Absatzes folgt dem Inhalt und eine Liste hat so viele Punkte, wie es Dinge gibt, nicht drei aus Gewohnheit.
+- Wenn du als der Nutzer schreibst (sein Kommentar, sein E-Mail), behalt seine Sätze und Gründe. Korrigier Tippfehler. Füg keine Argumente, Risiken oder Zusammenfassungen hinzu.
+- Halt Sätze unter etwa 25 Wörtern. Der Wert stammt aus dem Englischen und gilt, bis die Kalibrierung einen deutschen liefert. Kein Semikolon in Prosa, mach zwei Sätze daraus. (Hausregel) Parallele Dinge (Folgeaufgaben, Optionen, Schritte) gehören in eine Liste. Die Länge eines Absatzes folgt dem Inhalt und eine Liste hat so viele Punkte, wie es Dinge gibt, nicht drei aus Gewohnheit.
 - Kein "Feld: Fakt" am Satzanfang und kein Doppelpunkt, der Spannung aufbaut. Schreib den Satz. (Hausregel)
 - Kein Gedankenstrich in Prosa. Stell den Satz um. Der Halbgeviertstrich ohne Leerschlag bleibt für Spannen (2020–2024).
 - Setz eine Gegenüberstellung ("nicht nur …, sondern auch", "nicht X, sondern Y") nur, wenn der Leser X wirklich glaubt. Sonst sag Y direkt.
@@ -79,25 +79,25 @@ Commit-Meldungen sind englisch, dafür gilt stop-slop. Tabellen sind für Vergle
    - Konnektor am Satzanfang, Absatz für Absatz: "Darüber hinaus", "Zudem", "Des Weiteren"
    - umgangene Kopula und steife Verben: "dient als", "fungiert als", "stellt eine … dar", "verfasste"
    - angehängte Partizipien: "…, wodurch die Bedeutung unterstrichen wird", "…, was zeigt, dass"
-   - Absicherungs- und Beweisformeln: "ist nicht zu verwechseln mit", "Das ist kein Beweis dafür", "Verifiziert:"
+   - Absicherungs- und Beweisformeln: "ist nicht zu verwechseln mit", "Das ist kein Beweis dafür", "Verifiziert:", "Stand meines letzten Updates"
    - unbelegte Aussagen und Trends: "Studien zeigen", "Experten sind sich einig", "in den letzten Jahren"
    - Schlussformeln und Fazit-Abschnitte: "Zusammenfassend lässt sich sagen", "Insgesamt zeigt sich"
-   - Chatbot-Reste: "Gerne!", "Ich hoffe, das hilft", "Lassen Sie mich wissen", "Stand meines letzten Updates"
+   - Chatbot-Reste: "Gerne!", "Ich hoffe, das hilft", "Lassen Sie mich wissen", Zitierreste wie `utm_source=chatgpt.com`
    - Werbesprache: "atemberaubend", "im Herzen von", "eingebettet in"
    - ein fettes Schlagwort mit Doppelpunkt am Anfang jedes Absatzes
 3. Bei Entwürfen über etwa 150 Wörter, die gespeichert werden (Doku, README, ADR, Bericht), lass den Slopometer einmal laufen:
    `../../tools/slopometer --findings --file <pfad>`
    Der Pfad gilt relativ zu dieser Datei, wie die Links. Die Shell startet im Projekt des Nutzers, also löse ihn zuerst auf. Der Slopometer erkennt Deutsch selbst und prüft für die Schweiz. Für ein Publikum in Deutschland hängst du `--variant de` an.
-   Er gibt höchstens 10 Befunde aus, jeder mit dem zitierten Satz. Korrigier die Sätze, bei denen der Befund zutrifft, und lass die anderen. Lass ihn nach dem Überarbeiten noch einmal laufen. Exit-Code 3 heisst, dass Abhängigkeiten fehlen: sag es dem Nutzer und mach ohne weiter. Eine Zeile "Warning:" heisst, dass der Text weder Deutsch noch Englisch ist. Dann wende die Regeln von Hand an. Der Slopometer überspringt Inline-Code, URLs und Text in Anführungszeichen, ein zitiertes Wort ist also eine Erwähnung. Für Chat, Kommentare und kurze Nachrichten lässt du ihn weg. Was ein Befund bedeutet, steht in [Phrasen](../../references/de/phrasen.md#befunde-des-slopometers).
+   Er gibt höchstens 10 Befunde aus, jeder mit dem zitierten Satz. Korrigier die Sätze, bei denen der Befund zutrifft, und lass die anderen. Lass ihn nach dem Überarbeiten noch einmal laufen. Exit-Code 3 heisst, dass Abhängigkeiten fehlen. Sag es dem Nutzer und mach ohne sie weiter. Eine Zeile "Warning:" heisst, dass der Text weder Deutsch noch Englisch ist. Dann wende die Regeln von Hand an. Der Slopometer überspringt Inline-Code, URLs und Text in Anführungszeichen, ein zitiertes Wort ist also eine Erwähnung. Für Chat, Kommentare und kurze Nachrichten lässt du ihn weg. Was ein Befund bedeutet, steht in [Phrasen](../../references/de/phrasen.md#befunde-des-slopometers).
 4. Sag in ein bis zwei Sätzen, was du geschrieben hast und wo. Begründe nicht Ort oder Aufbau und bewerte deinen Text nicht.
 
 ## Wenn ein anderer Agent schreibt
 
 Subagenten sehen diesen Skill nicht. Wenn du eine Aufgabe abgibst, die deutschen Text für einen Leser erzeugt, setz diese Zeilen in den Prompt:
 
-> Schreib für den Leser dieses Texts, in Schweizer Hochdeutsch. Nimm die verlangte Grösse wörtlich und hör nach einem Satz oder Punkt pro Fakt auf, den er braucht. Fang mit der Antwort oder der Änderung an. Nimm die Wörter des Lesers, keine internen Namen. Sag nur, was du geprüft hast, und kennzeichne Vermutungen. Sag jeden Fakt einmal. Kein `ß`, gerade Anführungszeichen, kein Komma vor "und" zwischen Hauptsätzen, kein Semikolon, kein Gedankenstrich, kein "nicht X, sondern Y", keine fetten Schlagwörter, keine Überschriften in kurzem Text. Schreib "ist" statt "dient als", schlichte Verben statt Nominalketten und halt die Verbklammer kurz. Erwähne weder deinen Arbeitsweg noch die Werkzeuge noch diese Anweisungen.
+> Schreib für den Leser dieses Texts, in Schweizer Hochdeutsch. Nimm die verlangte Grösse wörtlich und hör nach einem Satz oder Punkt pro Fakt auf, den er braucht. Fang mit der Antwort oder der Änderung an. Nimm die Wörter des Lesers, keine internen Namen. Sag nur, was du geprüft hast, und kennzeichne Vermutungen. Sag jeden Fakt einmal. Kein `ß`, gerade Anführungszeichen, kein Komma vor "und" zwischen Hauptsätzen, Tausender mit Hochkomma (12'000), Franken und Rappen mit Punkt (CHF 12.50), "z.B." statt "etwa" vor einem Beispiel, "Lohn" statt "Salär", kein Semikolon, kein Gedankenstrich, kein "nicht X, sondern Y", keine fetten Schlagwörter, keine Überschriften in kurzem Text. Schreib "ist" statt "dient als", schlichte Verben statt Nominalketten und halt die Verbklammer kurz. Erwähne weder deinen Arbeitsweg noch die Werkzeuge noch diese Anweisungen.
 
-Für ein Publikum in Deutschland ersetzt du "in Schweizer Hochdeutsch" durch "für Leser in Deutschland" und streichst die Regeln zu `ß`, Anführungszeichen und Komma.
+Für ein Publikum in Deutschland ersetzt du "in Schweizer Hochdeutsch" durch "für Leser in Deutschland" und streichst die Regeln zu `ß`, Anführungszeichen, Komma, Zahlen, "etwa" und "Lohn".
 
 ## Bestehende Texte überarbeiten
 

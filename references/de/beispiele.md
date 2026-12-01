@@ -12,9 +12,9 @@ Nachher:
 
 > Der Fehler liegt im Backend: Der Cache liefert nach einem Deployment eine Stunde lang alte Preise. Das Frontend zeigt sie nur an. Ich setze die Cache-Dauer auf fünf Minuten.
 
-Was geändert hat: Der Kontrastreflex behauptete einen Fehler im Frontend, den es nicht gibt. Die Schlussformel wiederholte nur. Der Kommentar nennt jetzt die Ursache, ihre Folge und den nächsten Schritt.
+Der Kontrastreflex behauptete einen Fehler im Frontend, den es nicht gibt. Die Schlussformel wiederholte nur. Der Kommentar nennt jetzt die Ursache, ihre Folge und den nächsten Schritt.
 
-## MR-Beschreibung
+## MR-Beschrieb
 
 Vorher:
 
@@ -27,11 +27,11 @@ Vorher:
 
 Nachher:
 
-> Zeiteinträge, die sich mit einem bestehenden Eintrag derselben Person überschneiden, lehnt die API jetzt mit 409 ab. Bisher hat sie beide gespeichert und die Lohnabrechnung hat die Stunden doppelt gezählt.
+> Zeiteinträge, die sich mit einem bestehenden Eintrag derselben Person überschneiden, lehnt die API jetzt mit 409 ab. Bis anhin hat sie beide gespeichert und die Lohnabrechnung hat die Stunden doppelt gezählt.
 >
 > Zum Prüfen: die Grenzfälle in `TimeEntryValidatorTests` (Eintrag endet genau, wenn der nächste beginnt).
 
-Was geändert hat: Überschriften, Feldnamen und die Dreierliste fielen weg. Die Beschreibung sagt, was sich für wen ändert, und zeigt, wo der Prüfer hinschauen soll. "Bisher" steht hier, weil eine MR-Beschreibung eine Änderung beschreibt.
+Überschriften, Feldnamen und die Dreierliste fielen weg. Die Beschreibung sagt, was sich für wen ändert, und zeigt, wo der Prüfer hinschauen soll. "Bis anhin" steht hier, weil ein MR-Beschrieb eine Änderung beschreibt.
 
 ## E-Mail an einen Kunden
 
@@ -49,7 +49,7 @@ Nachher:
 >
 > Freundliche Grüsse
 
-Was geändert hat: Schweizer Wörter (Offerte, innert), Schweizer Zahlen, kein Selbstkommentar. Die Mail behält Anrede und Gruss.
+Die Fassung nimmt Schweizer Wörter (Offerte, innert) und Schweizer Zahlen und lässt den Selbstkommentar weg. Das E-Mail behält Anrede und Gruss.
 
 ## Chat-Antwort
 
@@ -61,7 +61,7 @@ Nachher:
 
 > Die Einträge sind um genau eine Stunde verschoben. Das passt zu einer Zeitzone: Der Server speichert UTC, der Export rechnet nicht um. Ob es das ist, zeigt ein Eintrag von vor und einer von nach der Umstellung auf die Sommerzeit.
 
-Was geändert hat: Chatbot-Floskeln und Absicherungsformeln fielen weg. Die Antwort sagt, was man sieht, was es erklären würde und wie man es prüft.
+Chatbot-Floskeln und Absicherungsformeln fielen weg. Die Antwort sagt, was man sieht, was es erklären würde und wie man es prüft.
 
 ## Dokumentation
 
@@ -73,7 +73,7 @@ Nachher:
 
 > Pro Mandant liegen die Einstellungen in der Tabelle `tenant_settings`. Die Klasse `TenantSettings` liest sie beim Start und hält sie im Speicher.
 
-Was geändert hat: Das Kompositum aus fünf Gliedern, "dient als" und das angehängte "wodurch … gewährleistet wird" fielen weg. Der Text sagt, wo die Einstellungen liegen und wer sie liest.
+Das Kompositum aus fünf Gliedern, "dient als" und das angehängte "wodurch … gewährleistet wird" fielen weg. Der Text sagt, wo die Einstellungen liegen und wer sie liest.
 
 ## Status-Update
 
@@ -86,7 +86,7 @@ Nachher:
 
 > Die Migration ist am Freitag fertig. 80 Prozent der Daten sind drüben, die Schnittstellen laufen schon auf dem neuen System. Der Fachbereich hat die Testdaten abgenommen.
 
-Was geändert hat: Feldnamen, Passiv ohne Handelnden und die Konnektoren am Satzanfang fielen weg. Der erste Satz sagt, was es für den Leser heisst.
+Feldnamen, Passiv ohne Handelnden und die Konnektoren am Satzanfang fielen weg. Der erste Satz sagt, was es für den Leser heisst.
 
 ## Für Leser in Deutschland
 

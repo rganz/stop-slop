@@ -191,7 +191,8 @@ TELLS = [
     ("Bedeutung aufgebläht",
      rf"\bspiel(?:t|en|te|ten) (?:dabei |hier |damit )?(?:eine|einer) {_ROLE_ADJ} Rolle"
      r"|\bsteht als Zeugnis\b|\bmarkiert(?:e)? einen Wendepunkt\b|\bSchlüsselmoment\w*"
-     r"|\bfestigt(?:e)? (?:seinen|ihren) Ruf\b|\bunterstreicht (?:die|seine|ihre) Bedeutung\b",
+     r"|\bfestigt(?:e)? (?:seinen|ihren) Ruf\b|\bunterstreicht (?:die|seine|ihre) Bedeutung\b"
+     r"|\bist (?:ein )?Teil (?:eines|einer) (?:grösseren|größeren|breiteren|umfassenderen)\b",
      "sagen, was geschah"),
     ("Relevanz angekündigt",
      r"\b(?:Das|Dies) ist (?:besonders |deshalb |so )?wichtig, (?:weil|da|denn)\b"
@@ -208,11 +209,19 @@ TELLS = [
      "sagen, was passiert"),
     ("Debattenrahmung",
      r"\blöste eine (?:breite|intensive|lebhafte|öffentliche|kontroverse) (?:Debatte|Diskussion) aus\b"
-     r"|\bbeteiligte sich an (?:öffentlichen )?Diskussionen über\b|\bDiese Unterscheidung ist wichtig\b",
+     r"|\bbeteiligte sich an (?:öffentlichen )?Diskussionen über\b|\bDiese Unterscheidung ist wichtig\b"
+     r"|\bprägte (?:die|eine) (?:Diskussion|Debatte|Auseinandersetzung) (?:über|um)\b"
+     r"|\bregte eine (?:breitere|grundsätzliche) (?:Diskussion|Debatte|Reflexion) an\b",
      "sagen, wer was diskutiert hat, oder streichen"),
     ("Bekanntheit behauptet",
-     r"\bfand Beachtung in\b|\b(?:aktive|starke) (?:Präsenz|Präsens) in (?:den )?sozialen Medien\b",
+     r"\bfand Beachtung in\b"
+     r"|\bwurde in (?:zahlreichen |verschiedenen )?(?:nationalen|überregionalen|internationalen) Medien"
+     r" (?:besprochen|erwähnt|vorgestellt)\b|\bbreite mediale Aufmerksamkeit\b",
      "das Ereignis nennen und belegen"),
+    ("Online-Präsenz",
+     r"\b(?:aktive|starke|digitale) (?:Präsenz|Präsens) in (?:den )?sozialen Medien\b"
+     r"|\bstarke (?:digitale|Online-)Präsenz\b",
+     "streichen oder das Konto verlinken"),
     ("Selbstkommentar",
      r"\bEs ist (?:wichtig|erwähnenswert|bemerkenswert) zu (?:beachten|erwähnen|betonen)\b"
      r"|\bErwähnenswert ist\b|\bEs sei (?:darauf )?hingewiesen\b|\bKeine Diskussion\b.{0,40}\bwäre vollständig\b",
@@ -237,7 +246,8 @@ TELLS = [
      "streichen oder den Zusammenhang nennen"),
     ("Kopula umgangen",
      r"\b(?:dient|dienen|diente|dienten|fungiert|fungieren|fungierte|fungierten) als\b"
-     r"|\b(?:stellt|stellen|stellte|stellten) (?:eine?[nmrs]?|keine?[nmrs]?)\b[^.,;:!?]{0,50}\bdar\b",
+     r"|\b(?:stellt|stellen|stellte|stellten) (?:eine?[nmrs]?|keine?[nmrs]?)\b[^.,;:!?]{0,50}\bdar\b"
+     r"|\b(?:verfügt|verfügen|verfügte|verfügten) über\b",
      '"ist" oder "hat" schreiben'),
 ]
 

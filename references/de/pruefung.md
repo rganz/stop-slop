@@ -4,11 +4,11 @@ Lies diese Datei, wenn der Nutzer einen Prüfbericht, eine Bewertung oder eine L
 
 ## Prüfliste
 
-Prüf mit diesen Fragen nach denen in [SKILL.md](../../skills/stop-slop-de/SKILL.md#nach-dem-schreiben).
+Geh zuerst die Fragen in [SKILL.md](../../skills/stop-slop-de/SKILL.md#nach-dem-schreiben) durch, dann diese.
 
 - Leeres Verstärkungswort ("wirklich", "genau", "tatsächlich", "eigentlich")? Streichen.
 - Passiv ohne Handelnden, wo der Handelnde zählt? Nennen, wer oder was handelt. Software zählt.
-- Steht zwischen Hilfsverb und Partizip mehr als etwa acht Wörter? Umstellen oder teilen. Siehe [Satzklammer](strukturen.md#satzklammer).
+- Stehen zwischen Hilfsverb und Partizip mehr als etwa acht Wörter? Umstellen oder teilen. Siehe [Satzklammer](strukturen.md#satzklammer).
 - Ein Wort aus drei oder mehr Nomen, eine Kette aus zwei Genitiven? Auflösen. Siehe [Komposita](strukturen.md#komposita-und-genitivketten).
 - "eine Prüfung durchführen", "zur Anwendung kommen", viele Wörter auf -ung? Das Verb nehmen. Siehe [Nominalstil](strukturen.md#nominalstil-und-funktionsverbgefüge).
 - "dient als", "fungiert als", "stellt eine … dar", "verfügt über"? "ist" oder "hat" schreiben.
@@ -75,6 +75,6 @@ Gib auf jeder Achse 1 bis 10 Punkte:
 | Vertrauen | Traut der Text dem Leser etwas zu? |
 | Echtheit | Klingt er nach einem Menschen? |
 | Dichte | Lässt sich etwas streichen? |
-| Satzbau | Kurze Klammern, Verben statt Nomen, deutsches Vorfeld? |
+| Visuelle Form | Klärt eine Tabelle oder ein Diagramm Übersicht, Reihenfolge, Beziehungen oder Vergleiche? |
 
 Unter 42 von 60: überarbeiten.

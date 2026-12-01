@@ -2,7 +2,7 @@
 
 Lies diese Datei, wenn ein deutscher Satz schwer zu lesen ist und du wissen willst, warum. Die Muster betreffen den Bau von Sätzen und Texten, nicht einzelne Wörter. Für Wörter und Wendungen gilt [Phrasen](phrasen.md).
 
-Die meisten dieser Muster prüft der Slopometer noch nicht. Die Prüfungen, die den Satzbau brauchen (Satzklammer, Komposita, Genitivketten, Funktionsverbgefüge, Komma vor "und"), kommen erst, wenn sie auf dem Korpus genug echte Treffer haben.
+Die meisten dieser Muster prüft der Slopometer noch nicht. Die Prüfungen, die den Satzbau brauchen (Satzklammer, Komposita, Genitivketten, Funktionsverbgefüge, Komma vor "und"), kommen erst, wenn sie auf dem Korpus genug echte Funde haben.
 
 ## Satzklammer
 
@@ -11,11 +11,11 @@ Im Deutschen steht das Hilfsverb vorn und das Partizip oder der Infinitiv am End
 - Statt: "Wir haben die Konfiguration der Schnittstelle zum Lohnsystem nach den Rückmeldungen aus dem Test mit den drei Pilotkunden im Oktober angepasst."
 - Besser: "Nach dem Test mit drei Pilotkunden im Oktober haben wir die Schnittstelle zum Lohnsystem angepasst."
 
-Halt die Klammer bei höchstens etwa acht Wörtern. Stell eine Zeitangabe oder einen Grund ins Vorfeld, zieh einen Teil hinter das Verb ("Wir haben angepasst, was die Pilotkunden gemeldet haben") oder mach zwei Sätze daraus.
+Halt die Klammer bei höchstens etwa acht Wörtern, einem vorläufigen Wert bis zur Kalibrierung. Stell eine Zeitangabe oder einen Grund ins Vorfeld, zieh einen Teil hinter das Verb ("Wir haben angepasst, was die Pilotkunden gemeldet haben") oder mach zwei Sätze daraus.
 
 ## Komposita und Genitivketten
 
-Deutsch kann Nomen beliebig zusammensetzen. Ab drei Gliedern muss der Leser das Wort zerlegen, bevor er es versteht. Dasselbe gilt für Ketten von Genitiven.
+Deutsch kann Nomen beliebig zusammensetzen. Ab etwa drei Gliedern muss der Leser das Wort zerlegen, bevor er es versteht. Dasselbe gilt für Ketten von Genitiven.
 
 - Statt: "Mandantenkonfigurationsänderungsprotokoll"
 - Besser: "Protokoll der Änderungen an der Mandantenkonfiguration" oder "Änderungsprotokoll pro Mandant"
@@ -35,7 +35,7 @@ Sprachmodelle schreiben deutlich mehr Nominalisierungen als Menschen (Reinhart u
 | in Erwägung ziehen | erwägen, überlegen |
 | eine Entscheidung treffen | entscheiden |
 | Unterstützung leisten | helfen |
-| zur Kenntnis nehmen | lesen, wissen |
+| zur Kenntnis nehmen | beachten, lesen |
 | nach Durchführung der Prüfung der Unterlagen | nachdem wir die Unterlagen geprüft haben |
 | die Sicherstellung der Verfügbarkeit | dafür sorgen, dass es läuft |
 
@@ -65,7 +65,7 @@ Streich die Deutung oder mach einen eigenen Satz mit einem Fakt daraus.
 
 ## Kontrastreflex
 
-"nicht nur …, sondern auch", "es geht nicht um X, sondern um Y", "es ist kein X, sondern ein Y", "Y statt X". Sprachmodelle setzen diese Figuren um ein Vielfaches häufiger als Menschen, meist ohne Anlass (Peng u. a., 2026). Befund `Kontrastreflex` (noch eine Kennzahl, auf dem Korpus waren nur 2 von 12 Treffern echt).
+"nicht nur …, sondern auch", "es geht nicht um X, sondern um Y", "es ist kein X, sondern ein Y", "Y statt X". Sprachmodelle setzen diese Figuren um ein Vielfaches häufiger als Menschen, meist ohne Anlass (Peng u. a., 2026). Befund `Kontrastreflex` (noch eine Kennzahl, auf dem Korpus waren nur 2 von 12 Funden echt).
 
 Frag zweimal. Hat jemand X behauptet oder glaubt der Leser X? Bringt die Korrektur das Argument weiter? Wenn nicht, sag Y direkt.
 
@@ -75,7 +75,7 @@ Frag zweimal. Hat jemand X behauptet oder glaubt der Leser X? Bringt die Korrekt
 
 ## Konnektor am Satzanfang
 
-"Darüber hinaus", "Zudem", "Des Weiteren", "Ferner", "Ausserdem", "Zusätzlich" reihen sich in KI-Texten Satz für Satz aneinander. Befund `Konnektor am Satzanfang` (kalibriert, 188 von 199 Treffern echt).
+"Darüber hinaus", "Zudem", "Des Weiteren", "Ferner", "Überdies", "Nichtsdestotrotz", "Ausserdem", "Zusätzlich" reihen sich in KI-Texten Satz für Satz aneinander. Befund `Konnektor am Satzanfang` (kalibriert, 188 von 199 Funden echt).
 
 - Statt: "Das Modul exportiert die Rechnungen. Zudem prüft es die Beträge. Darüber hinaus versendet es eine Bestätigung."
 - Besser: "Das Modul prüft die Beträge, exportiert die Rechnungen und versendet eine Bestätigung."
@@ -111,7 +111,7 @@ Drei Adjektive oder Kurzphrasen zur Betonung ("schnell, zuverlässig und elegant
 
 ## Unechte Spannen
 
-"von der Antike bis zur Moderne, von Kunst bis Wissenschaft" reiht Beispiele aneinander und tut so, als wären es Spannen. Echte Spannen in Zeit und Raum sind in Ordnung: "von Montag bis Freitag".
+"von der Antike bis zur Moderne, von Kunst bis Wissenschaft" reiht Beispiele aneinander und tut so, als wären es Spannen. Echte Spannen in Zeit und Raum sind in Ordnung: "von Montag bis Freitag". Bei Zahlen und Jahren steht "bis" oder der Halbgeviertstrich ohne Leerschlag, nicht der Bindestrich: "2020 bis 2024" oder "2020–2024", nicht "2020-2024".
 
 ## Unbelegte Aussagen
 
@@ -128,6 +128,8 @@ Drei Adjektive oder Kurzphrasen zur Betonung ("schnell, zuverlässig und elegant
 
 - Fettdruck nur für einzelne Begriffe, die der Leser finden muss. Kein fettes Schlagwort mit Doppelpunkt am Anfang jedes Punkts ("**Flexibilität:** Das System erlaubt …"). Befund `Fetter Feldname`.
 - Überschriften benennen, sie preisen nicht an. Keine "X und Y"-Paare wie "Herausforderungen und Chancen", keine Überschrift ohne eigenen Text darunter.
+- Halt die Hierarchie der Überschriften ein und überspring keine Ebene. Wiederhol den Titel nicht als erste Überschrift.
+- Nimm die Listen des Zielsystems, keine kopierten Zeichen wie • am Zeilenanfang. Keine Mini-Tabelle für etwas, das in einen Satz passt.
 - Keine Emojis in sachlichen Texten, keine Trennlinien zwischen Abschnitten.
 - Kein Gedankenstrich in Prosa. Stell den Satz um.
 
