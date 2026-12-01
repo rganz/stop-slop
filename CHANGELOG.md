@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.9.0-rganz)
+## 2026-12-01 (1.9.0-rganz)
 
 ### Added
 - `skills/stop-slop-de` is the German skill. It follows the structure of stop-slop: before, while and after writing, a channel table, the tells, the slopometer step, a block for subagents and review mode with the fact comparison. Its rules are written for German: the verb bracket, compounds and genitive chains, noun style and Funktionsverbgefüge, avoided copulas, stiff verbs, participle tails, connectors at sentence start, calques from English and the Vorfeld. The `ch` variant is the default and takes the rules of schweizer-hochdeutsch, with the owner's rules marked as house rules. The channel table has no commit row, because commits are English.
