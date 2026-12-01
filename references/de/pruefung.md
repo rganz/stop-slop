@@ -42,7 +42,7 @@ Für die Variante `ch` zusätzlich:
 - `1.000` statt `1'000`, `CHF 12,50` statt `CHF 12.50`? Schweizer Schreibweise.
 - "etwa" vor einem Beispiel, "Salär", ein Wort aus Deutschland? Siehe [Varianten](phrasen.md#varianten).
 
-## Schandmauer
+## Wall of Shame
 
 Wenn du einen Text prüfst, zeig die schlimmsten Stellen. Nimm höchstens drei, wörtlich zitiert. Lass den Abschnitt weg, wenn der Text keine klaren Fälle hat. Erfinde keine Beispiele.
 

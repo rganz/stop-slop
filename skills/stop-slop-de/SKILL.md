@@ -111,7 +111,7 @@ Wenn ein Text geprüft, gekürzt oder bereinigt werden soll:
 2. Vergleich die Überarbeitung mit dem Original, Fakt für Fakt. Such jede Zahl, jedes Datum, jeden Namen, jeden Bezeichner, jeden Link, jedes Zitat, jeden Entscheid und jede offene Frage des Originals in deiner Fassung. Dann lies deine Fassung auf alles, was das Original nicht sagt: eine Einheit, ein Datum, eine Ursache, eine Anzahl. Stell den Originalwortlaut überall her, wo ein Fakt fehlt, sich verändert hat oder neu ist.
 3. Sag in ein bis zwei Sätzen, was du geändert hast, wie viele Fakten du verglichen hast und welche du wiederhergestellt hast. Nenn jede Stelle, an der du eine unklare Formulierung stehen gelassen hast.
 
-Für einen Prüfbericht statt einer Überarbeitung gilt [Prüfung](../../references/de/pruefung.md): Schandmauer und Bewertung.
+Für einen Prüfbericht statt einer Überarbeitung gilt [Prüfung](../../references/de/pruefung.md): Wall of Shame und Bewertung.
 
 ## Beispiele
 
