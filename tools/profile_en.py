@@ -794,8 +794,8 @@ def _language_check(words: list[str]) -> tuple[float, str | None]:
     if len(words) >= ENGLISH_CHECK_MIN_WORDS and share < ENGLISH_STOPWORD_FLOOR:
         return share, (
             f"The text does not look like English ({share:.0%} English function "
-            f"words). The analyzer checks English only, so no findings here does "
-            f"not mean the text is clean."
+            f"words). The analyzer checks English and German only (--lang de for German), "
+            f"so no findings here does not mean the text is clean."
         )
     return share, None
 

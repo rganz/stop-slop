@@ -78,7 +78,7 @@ uv run --quiet --script tools/analyze.py --file README.md --findings
 Requirement lines (EARS "shall" clauses, IDs such as `C1-5:`) get no findings, and headings get only word-choice findings.
 `--lang` sets the language of the text: English (`en`) or German (`de`). With `auto`, the default, a text with more German than English function words is German, and anything else is English. `--variant` sets the standard for German text: `ch` (Switzerland, the default) or `de` (Germany). The JSON names both under `language` and `variant`. A German check that matches fixed characters, such as "ß", adds findings at once. Any other German check adds findings once at least 2 of 3 of at least 10 labeled matches on a German corpus were real, and until then it counts in `german_lookups`. [Phrasen](references/de/phrasen.md#befunde-des-slopometers) lists each check and its status.
 
-The wrapper handles Python dependencies through uv. Without uv, it uses Python with the [required packages](tools/requirements.txt) and spaCy's `en_core_web_sm` and `de_core_news_sm` models.
+The wrapper handles Python dependencies through uv. Without uv, it uses Python with the [required packages](tools/requirements.txt), which include spaCy's `en_core_web_sm` and `de_core_news_sm` models.
 Missing dependencies stop the analyzer with exit code 3; it produces no report.
 
 Review findings and compare revisions of the same text. A lower score alone does not show that an edit improved the writing.

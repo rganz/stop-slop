@@ -1,5 +1,7 @@
 # Spec: German and Swiss Standard German
 
+Status: shipped in 1.10.0-rganz. The problem statement describes stop-slop before that release.
+
 ## Problem Statement
 
 stop-slop works only on English. A German text makes the slopometer print a language warning and check nothing, so German drafts get no findings and no measurement. For German, the owner uses two other skills: vermenschlichen, which lists German AI tells, and schweizer-hochdeutsch, which adapts text for Swiss readers. Both give advice in prose only. Neither has an analyzer, calibrated thresholds or evals, so there is no evidence that they improve a text, and an agent can skip a rule without anyone noticing.

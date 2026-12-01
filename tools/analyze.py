@@ -257,8 +257,7 @@ def _missing_deps_banner() -> str:
         "  The analyzer needs spaCy with en_core_web_sm and de_core_news_sm, textstat",
         "  and lexicalrichness.",
         "  Fix with uv (zero setup): brew install uv, then run tools/slopometer",
-        "  Fix with pip: pip install -r tools/requirements.txt, then",
-        "  python -m spacy download en_core_web_sm && python -m spacy download de_core_news_sm",
+        "  Fix with pip: pip install -r tools/requirements.txt (includes both models)",
         rule,
     ]
     return "\n".join(lines)

@@ -16,7 +16,7 @@ fi
 
 if command -v python3 >/dev/null 2>&1; then
   echo "runner=python3" >&2
-  echo "hint: spaCy, en_core_web_sm, de_core_news_sm, textstat and lexicalrichness are required; without them the analyzer prints a banner and exits 3. Install \`uv\` (https://docs.astral.sh/uv/) for zero-setup runs, or run \`pip install -r $HERE/requirements.txt && python -m spacy download en_core_web_sm && python -m spacy download de_core_news_sm\`." >&2
+  echo "hint: spaCy, en_core_web_sm, de_core_news_sm, textstat and lexicalrichness are required; without them the analyzer prints a banner and exits 3. Install \`uv\` (https://docs.astral.sh/uv/) for zero-setup runs, or run \`pip install -r $HERE/requirements.txt\`, which includes both models." >&2
   exec python3 "$SCRIPT" "$@"
 fi
 
