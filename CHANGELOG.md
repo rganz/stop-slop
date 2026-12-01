@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.11.0-rganz)
+## 2026-12-01 (1.11.0-rganz)
 
 ### Fixed
 - `tools/requirements.txt` listed `spacy>=3.5.0` and pytest, and no spaCy models. It now lists the same packages as the PEP 723 header of `tools/analyze.py`, both model wheels included, so `pip install -r tools/requirements.txt` installs everything. The pip hints in `tools/slopometer`, the dependency banner and the README drop the `spacy download` step.
