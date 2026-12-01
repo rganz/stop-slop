@@ -371,7 +371,7 @@ def _bracket_matches(tokens: list) -> list[tuple[str, str]]:
         if finite.tag_ not in FINITE_AUX_TAGS:
             continue
         end = _bracket_end(finite)
-        if end is None:
+        if end is None or end.i > tokens[-1].i:
             continue
         inside = [tok for tok in tokens if finite.i < tok.i < end.i]
         if any(tok.text in CLAUSE_BREAKS for tok in inside):
@@ -425,10 +425,13 @@ def _compound_matches(tokens: list) -> list[tuple[str, str]]:
             continue
         letters = sum(ch.isalpha() for ch in tok.text)
         parts = [p for p in tok.text.split("-") if len(p) >= 3 and not p.isupper()]
-        if letters > COMPOUND_LETTERS or len(parts) >= COMPOUND_PARTS:
-            matches.append((
-                "Langes Kompositum", f'Langes Kompositum: "{tok.text}": {letters} Buchstaben, auflösen'
-            ))
+        if letters > COMPOUND_LETTERS:
+            measure = f"{letters} Buchstaben"
+        elif len(parts) >= COMPOUND_PARTS:
+            measure = f"{len(parts)} Teile"
+        else:
+            continue
+        matches.append(("Langes Kompositum", f'Langes Kompositum: "{_shown_token(tok)}": {measure}, auflösen'))
     return matches
 
 
@@ -484,8 +487,9 @@ def _support_verb_matches(tokens: list) -> list[tuple[str, str]]:
             continue
         lemma = _verb_lemma(verb)
         prep_lemma = prep.lemma_.lower() if prep is not None else ""
-        known = {noun.lemma_, noun.text} & {n for v, p, n in _SUPPORT_LOOKUP if v == lemma and p == prep_lemma}
-        if not known and not (lemma in SUPPORT_VERBS_ANY_ACTION and not prep and ACTION_NOUN_RE.search(noun.text)):
+        known = any((lemma, prep_lemma, form) in _SUPPORT_LOOKUP for form in (noun.lemma_, noun.text))
+        any_action = lemma in SUPPORT_VERBS_ANY_ACTION and prep is None and ACTION_NOUN_RE.search(noun.text)
+        if not known and not any_action:
             continue
         phrase = f"{prep.text} {noun.text}" if prep is not None else noun.text
         matches.append(("Funktionsverbgefüge", f'Funktionsverbgefüge: "{phrase} {lemma}": das Verb nehmen'))
@@ -512,6 +516,7 @@ CLAUSE_DEPS = {"rc", "par", "app"}
 
 
 def _is_closed_clause(tok) -> bool:
+    """True when tok heads a clause or insertion that a comma closes."""
     return (
         tok.dep_ in CLAUSE_DEPS or tok.tag_ == "VVIZU"
         or any(c.dep_ == "cp" or c.tag_ in ("PTKZU", "PRELS", "PRELAT") for c in tok.children)
@@ -580,12 +585,14 @@ def _comma_matches(tokens: list) -> list[tuple[str, str]]:
         segment = _words(tokens[start:idx])
         nxt = tokens[idx + 2] if idx + 2 < len(tokens) else None
         second = [c for c in conj.children if c.dep_ == "cj"]
+        if not second:
+            continue
         if _segment_closes(segment):
             closed = not (nxt is not None and _same_clause_kind(_opener(segment), nxt))
-        elif second and _is_closed_clause(second[0]) and second[0].dep_ not in CLAUSE_DEPS:
+        elif _is_closed_clause(second[0]) and second[0].dep_ not in CLAUSE_DEPS:
             closed = False  # two equal clauses: the comma only separates them
         else:
-            before = next((t for t in reversed(tokens[:idx]) if any(ch.isalnum() for ch in t.text)), None)
+            before = segment[-1] if segment else None
             if before is None:
                 continue
             first, node, closed = conj.head, before, False
@@ -626,10 +633,10 @@ def _sentence_structure_matches(tokens: list, length: int, variant: str | None) 
     return matches + _parse_matches(tokens, variant)
 
 
-def _tell_matches(doc) -> list[list[tuple[str, str]]]:
-    """Lookup matches per sentence, computed once per document. Requirement lines have none,
-    and headings get no checks on the build of a sentence."""
-    if "tells" not in doc.profile_cache:
+def _sentence_matches(doc) -> list[list[tuple[str, str]]]:
+    """(label, message) for every Lookup match per sentence, computed once per document.
+    Requirement lines have none, and headings get no checks on the build of a sentence."""
+    if "matches" not in doc.profile_cache:
         tokens = doc.sentence_tokens or [[] for _ in doc.sentences]
         cache = []
         for sentence, kind, toks, length in zip(doc.sentences, doc.kinds, tokens, doc.sentence_lengths):
@@ -637,8 +644,8 @@ def _tell_matches(doc) -> list[list[tuple[str, str]]]:
             if kind == "prose":
                 matches += _sentence_structure_matches(toks, length, doc.variant)
             cache.append(matches)
-        doc.profile_cache["tells"] = cache
-    return doc.profile_cache["tells"]
+        doc.profile_cache["matches"] = cache
+    return doc.profile_cache["matches"]
 
 
 def _exact_issues(shown: str, sentence: str) -> list[str]:
@@ -670,7 +677,7 @@ def findings(doc) -> list[dict]:
             issues += _thousands_issues(prose)
             issues += _money_issues(prose)
         issues += _exact_issues(doc.shown[idx], sentence)
-        issues += [message for label, message in _tell_matches(doc)[idx] if label in CALIBRATED]
+        issues += [message for label, message in _sentence_matches(doc)[idx] if label in CALIBRATED]
         if issues:
             out.append({"line": idx + 1, "sentence": _excerpt(doc.shown[idx]), "issues": issues})
     return out
@@ -680,7 +687,7 @@ def metrics(doc, final_findings: list[dict]) -> dict:
     """The German metrics. final_findings are the findings after block kinds."""
     counts: dict[str, int] = {}
     examples: dict[str, list[str]] = {}
-    for matches in _tell_matches(doc):
+    for matches in _sentence_matches(doc):
         for label, message in matches:
             counts[label] = counts.get(label, 0) + 1
             if len(examples.setdefault(label, [])) < 3:

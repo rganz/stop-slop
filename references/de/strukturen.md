@@ -28,7 +28,7 @@ Deutsch kann Nomen beliebig zusammensetzen. Ab etwa drei Gliedern muss der Leser
 
 Fachbegriffe, die der Leser kennt, bleiben ("Lohnabrechnung", "Pikettdienst"). Neue Zusammensetzungen, die du während der Arbeit gebildet hast, löst du auf.
 
-Der Slopometer kann ein Wort nicht in seine Glieder zerlegen. Er zählt Nomen mit mehr als 20 Buchstaben und Zusammensetzungen aus drei Teilen mit Bindestrich als `Langes Kompositum`, Ketten aus zwei Genitiven als `Genitivkette`. Beides sind Kennzahlen, denn die meisten langen Wörter und Ketten im Korpus waren Fachbegriffe, Amtsnamen oder Titel.
+Der Slopometer kann ein Wort nicht in seine Glieder zerlegen. Er zählt Nomen mit mehr als 20 Buchstaben und Zusammensetzungen aus drei Teilen mit Bindestrich als `Langes Kompositum`, Ketten aus zwei Genitiven als `Genitivkette`. Beides sind Kennzahlen. Die meisten langen Wörter im Korpus waren Fachbegriffe, Amtsnamen oder Titel. Die meisten Genitivketten waren Namen, Titel oder kurze Ketten, die sich gut lesen.
 
 ## Nominalstil und Funktionsverbgefüge
 
@@ -46,7 +46,7 @@ Sprachmodelle schreiben deutlich mehr Nominalisierungen als Menschen (Reinhart u
 | die Sicherstellung der Verfügbarkeit | dafür sorgen, dass es läuft |
 | Die Auszahlung erfolgt am Monatsende. | Wir zahlen am Monatsende aus. |
 
-Der Slopometer meldet solche Paare als `Funktionsverbgefüge`, auch "erfolgen", "durchführen" und "vornehmen" mit einem Nomen auf -ung oder -tion. "zur Verfügung stellen", "in Betrieb nehmen" und "Massnahmen treffen" bleiben, weil es kein schlichteres Verb gibt. Sätze mit drei oder mehr Wörtern auf -ung, -heit, -keit und -tion zählt er als `Nominalstil` (noch eine Kennzahl).
+Der Slopometer meldet solche Paare als `Funktionsverbgefüge`, auch "erfolgen", "durchführen" und "vornehmen" mit einem Nomen auf -ung, -tion, -nahme oder -yse. "zur Verfügung stellen", "in Betrieb nehmen" und "Massnahmen treffen" bleiben, weil sie feste Wendungen sind. Sätze mit drei oder mehr Wörtern auf -ung, -heit, -keit oder -tion zählt er als `Nominalstil` (noch eine Kennzahl).
 
 Das Passiv tilgst du nicht pauschal. Menschen nutzen Passivsätze ohne Handelnden sogar häufiger als Modelle. Nenn den Handelnden, wenn er für den Leser zählt.
 

@@ -2092,6 +2092,7 @@ class TestGermanLongCompound:
          'Langes Kompositum: "Mandantenkonfigurationsänderungsprotokoll": 41 Buchstaben, auflösen'),
         ("Wir drucken die Offene-Rechnungen-Kundenliste aus.",
          'Langes Kompositum: "Offene-Rechnungen-Kundenliste": 27 Buchstaben, auflösen'),
+        ("Der Fach-Arzt-Termin ist morgen.", 'Langes Kompositum: "Fach-Arzt-Termin": 3 Teile, auflösen'),
     ])
     def test_long_compound_counted(self, analyze_module, text, message):
         assert _examples(analyze_module, text, "Langes Kompositum") == [message]
@@ -2177,6 +2178,7 @@ class TestSwissCommaBeforeUnd:
         "Der Server, der gestern abstürzte, und die Datenbank laufen wieder.",
         "Wir ändern das Format, und zwar sofort.",
         "Der Server startet neu und die Daten bleiben erhalten.",
+        "Der Server startet neu, und",
     ])
     def test_needed_or_missing_comma_not_counted(self, analyze_module, text):
         assert "Komma vor und" not in _tells(analyze_module, text)

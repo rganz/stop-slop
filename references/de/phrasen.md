@@ -227,7 +227,7 @@ Der Slopometer meldet deutsche Befunde mit dem Namen der Prüfung, dem gefundene
 | Konnektor am Satzanfang | kalibriert, 188 von 199 | streichen oder den Zusammenhang nennen ("deshalb", "trotzdem", "danach") |
 | etwa als Beispiel | kalibriert, 35 von 36, nur `ch` | "z.B." schreiben |
 | Wort aus Deutschland | kalibriert, 88 von 105, nur `ch` | die Schweizer Form nehmen, ausser es ist ein Name |
-| Komma vor und | kalibriert, 98 von 108, nur `ch` | Komma streichen, ausser es schliesst einen Nebensatz oder Einschub |
+| Komma vor und | kalibriert, 98 von 108, nur `ch` | Komma streichen, ausser es schliesst einen Nebensatz, eine Infinitivgruppe oder einen Einschub |
 | Satzklammer | kalibriert, ab 12 Wörtern 22 von 32 | umstellen oder teilen, siehe [Satzklammer](strukturen.md#satzklammer) |
 | Langer Satz | kalibriert, ab 28 Wörtern 25 von 37 | beim zweiten Verb neu anfangen |
 | Funktionsverbgefüge | kalibriert, 59 von 71 | das Verb nehmen, siehe [Nominalstil](strukturen.md#nominalstil-und-funktionsverbgefüge) |
