@@ -88,6 +88,28 @@ Nachher:
 
 Feldnamen, Passiv ohne Handelnden und die Konnektoren am Satzanfang fielen weg. Der erste Satz sagt, was es für den Leser heisst.
 
+Vorher:
+
+> **Ursache:** Der Token-Refresh läuft vor dem Cache-Warmup. Darüber hinaus spielt die Initialisierung eine zentrale Rolle, weshalb eine robuste Lösung ein Überdenken des gesamten Lebenszyklus erfordert.
+
+Nachher:
+
+> Das Dashboard zeigt nach einem Neustart veraltete Zahlen. Der Token-Refresh läuft, bevor der Cache bereit ist, deshalb schlagen die ersten Abfragen fehl. Ich verschiebe den Refresh hinter den Warmup. Du musst nichts tun.
+
+Der erste Satz nennt die Folge für den Leser, der letzte sagt, dass er nichts tun muss. Feldname, Konnektor und "zentrale Rolle" fielen weg.
+
+## Code-Kommentar
+
+Vorher, in einer Datei mit einzeiligen deutschen Kommentaren:
+
+> Diese Hilfsfunktion dient als zentrale Komponente zur Normalisierung der eingehenden Mandantenkennung, wodurch konsistente Abfragen gewährleistet werden.
+
+Nachher:
+
+> Normalisiert die Mandanten-ID für Cache-Abfragen.
+
+Der Kommentar hat die Länge der anderen Kommentare in der Datei. "dient als" und das angehängte "wodurch … gewährleistet werden" fielen weg.
+
 ## Für Leser in Deutschland
 
 Mit der Variante `de` bleiben `ß`, deutsche Anführungszeichen und die Wörter aus Deutschland. Alle anderen Regeln gelten.

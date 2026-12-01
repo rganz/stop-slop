@@ -1,6 +1,14 @@
 # Examples: from slop to no slop
 
-Each slop text below is an original, word for word. Each text under "No slop" follows [the skill](../skills/stop-slop/SKILL.md): it keeps the facts of its original and adds none.
+The pairs under [Short constructed pairs](#short-constructed-pairs) were written for the skill. Every other slop text below is an original, word for word. Each text under "No slop" follows [the skill](../skills/stop-slop/SKILL.md): it keeps the facts of its original and adds none.
+
+## Short constructed pairs
+
+Status update. Before: "**Root cause:** the token refresh races the cache warmup. Consequently, **the dashboard remains degraded**, and a robust fix requires rethinking the initialization lifecycle." After: "The dashboard still shows stale numbers after a restart. The token refresh runs before the cache is ready, so the first queries fail. I'm moving the refresh after the warmup. You don't need to do anything."
+
+Code comment in a file whose comments are one line. Before: "This helper is responsible for carefully normalizing the incoming tenant identifier. It first trims whitespace, then lowercases it, which ensures consistent lookups across the system." After: "Normalizes a tenant ID for cache lookups."
+
+Comment written as the user, from their note "should we turn off the old alert rules once the new ones ran a week without misses?" Before: a "Proposal" heading, a status table and a paragraph on operational overhead. After: "Should we turn off the old alert rules once the new ones have run a week without a miss?"
 
 ## Short texts
 

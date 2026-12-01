@@ -10,6 +10,8 @@ Slop is text that the reader has to dig through: more words than facts, claims n
 
 This skill is for English text. For German text, use stop-slop-de. When a text mixes languages, the language of the prose decides.
 
+The catalogs under `references/` are long. When a link names a section, search the file for that heading and read only that section.
+
 ## Before you write
 
 1. Take the request's size literally. "A one-line note" is one line. "Only a title and links" is a title and links. "Just as a comment" is a comment, not a report. A size or form the user names is the ceiling, and the short version still carries the consequence: what breaks, what the reader does.
@@ -67,10 +69,7 @@ Tables are for comparing several items on several attributes. Headings are for d
    - chat leftovers: "I hope this helps", "Would you like me to", "As of my last update"
    - a bold label with a colon or em dash opening each paragraph
    - a count that grades the list it introduces: "Three risks, each mitigated:"
-3. For drafts over about 150 words that will be saved (docs, READMEs, ADRs, reports), run the slopometer once:
-   `../../tools/slopometer --findings --file <path>`
-   The path is relative to this file, like the links. The shell starts in the user's project, so resolve it first. In PowerShell on Windows, `slopometer` doesn't run, because the file has no extension, and Windows asks which app should open it. There, run `uv run --quiet --script ../../tools/analyze.py --findings --file <path>`.
-   It prints at most 10 findings, each with the sentence it quotes. Fix the sentences where an issue is real and ignore the rest. Run it once more after editing. Exit code 3 means missing dependencies: tell the user and continue without it. A "Warning:" line means the text is neither English nor German, so the analyzer checked nothing: apply the rules by hand. The analyzer skips inline code, URLs and text in double quotes, so a quoted word is a mention. Skip it for chat, comments and commit messages.
+3. For drafts over about 150 words that will be saved (docs, READMEs, ADRs, reports), run the slopometer once. Read [slopometer](../../references/slopometer.md) for the command in Bash and PowerShell and follow it. Skip it for chat, comments and commit messages.
 4. Report in a sentence or two what you wrote and where. Do not justify the placement or structure, and do not grade your own text.
 
 ## When another agent writes
@@ -81,24 +80,6 @@ Subagents do not see this skill. When you delegate a task that produces text for
 
 ## Reviewing existing text
 
-When asked to review, shorten or clean up text:
+When asked to review, shorten or clean up text, read [editing existing text](../../references/review.md#editing-existing-text) and follow it before you edit. It says which wording stays and how to compare your edit with the original. For a review report, follow the rest of that file.
 
-1. Edit it. Keep every fact, number, name, command, link and requirement. Cut filler, repetition and decoration. Add no claims. Apply the checks above, then the catalogs: [phrases](../../references/phrases.md), [structures](../../references/structures.md), [visuals](../../references/visuals.md). Some wording stays as the author wrote it:
-   - Quotations, names, identifiers and the text's title stay verbatim, case included. Other texts refer to a ticket or a document by its title, so suggest a better one in your report. An identifier such as `worker3` stays lowercase, so move it away from the start of a sentence.
-   - A word from the tell lists stays when it carries a fact. Delete the word and read the sentence again. If the sentence now says less, keep the word or state the fact in plain words. "Keeps the second alert, deliberately" says that someone chose this. A contrast whose negative half is a fact stays as the author wrote it too: "retries the request rather than dropping it". A swap of "rather than" for "and not" keeps the contrast and reads worse.
-   - Wording that you cannot resolve from the text stays, such as a relative date ("tonight"), a number without a unit or an unclear "it". The same holds for facts that the text only sets side by side, in a bracket or around a semicolon. A guess at the date, the unit, the cause or the link between them adds a claim.
-   - The author's voice stays. Don't smooth out informal phrasing, regional words or humour only because they match no pattern: "flaky as heck" stays.
-2. Compare the edit with the original, one fact at a time. Find every number, date, name, identifier, link, quote, decision and open question of the original in your edit. Then read the edit for anything that the original does not say: a unit, a date, a cause, a count. Restore the original wording wherever a fact is missing, changed or new.
-3. Report in a sentence or two what you changed, how many facts you compared and which ones you restored. List each place where you kept unclear wording, so that the author can fix it.
-
-For a review report instead of an edit, follow [review](../../references/review.md): Wall of Shame and scores.
-
-## Examples
-
-Status update. Before: "**Root cause:** the token refresh races the cache warmup. Consequently, **the dashboard remains degraded**, and a robust fix requires rethinking the initialization lifecycle." After: "The dashboard still shows stale numbers after a restart. The token refresh runs before the cache is ready, so the first queries fail. I'm moving the refresh after the warmup. You don't need to do anything."
-
-Code comment in a file whose comments are one line. Before: "This helper is responsible for carefully normalizing the incoming tenant identifier. It first trims whitespace, then lowercases it, which ensures consistent lookups across the system." After: "Normalizes a tenant ID for cache lookups."
-
-Comment written as the user, from their note "should we turn off the old alert rules once the new ones ran a week without misses?" Before: a "Proposal" heading, a status table and a paragraph on operational overhead. After: "Should we turn off the old alert rules once the new ones have run a week without a miss?"
-
-More before and after pairs: [examples](../../references/examples.md).
+[Examples](../../references/examples.md) has before and after pairs.

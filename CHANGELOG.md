@@ -14,10 +14,14 @@
 - Both skills cap an ADR at one sentence for the decision and at most 5 bullets each for context and consequences. The English skill said "1 page", and a page count says nothing about whether a document is too long. The German table gives a Konzept its own row: its template's headings, one sentence or bullet per fact.
 - The German skill follows three rules that the English skill has. It puts first what the user says matters most. It reuses the text around an insertion instead of writing a new framing paragraph. It keeps a contrast whose negated half is a fact.
 - The English skill keeps the author's voice when it edits, as the German skill does. Its subagent block bans semicolons.
+- An agent loads SKILL.md in full on every call, so both skills move the parts that only some runs need into the references. The slopometer command and how to read its output move to `references/slopometer.md`, which both skills share. The steps for editing existing text move to `references/review.md` and `references/de/pruefung.md`, and the examples to `references/examples.md` and `references/de/beispiele.md`. Each SKILL.md keeps a one-line pointer that says when to open the moved section. Both skills tell the agent to read only the linked section of a catalog. The English SKILL.md goes from 2,380 to 1,776 words, the German one from 2,599 to 2,076.
+- `references/slopometer.md` is in English, also for the German skill, because it documents a tool, like the README, and gives the command one home. `docs/spec-german.md` records this exception to German catalogs. The German skill keeps the variant switch and the link to the German findings.
+- `beispiele.md` already had a longer form of the German e-mail example in SKILL.md, so that example doesn't move.
 
 ### Added
 - Tests check that copies stay equal. They compare `requirements.txt` with the PEP 723 header, the two `plugin.json` files with each other, the marketplace description with the plugin's, the eval counts in `README.md` and `evals/README.md` with `evals/evals.json`, and the default models in `evals/README.md` with `evals/copilot_eval.py`.
 - The link test that the German skill files had now also covers `skills/stop-slop/SKILL.md` and `references/*.md`.
+- A test checks that each link anchor in the skill files, the catalogs and the README matches a heading in its target, so a renamed heading fails the test. Another checks that each SKILL.md links to the sections that moved out of it.
 
 ## 2026-12-01 (1.10.1-rganz)
 

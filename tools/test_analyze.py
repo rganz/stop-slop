@@ -2342,15 +2342,49 @@ class TestGermanCatalogCoverage:
         assert not sorted(label for label in labels if label not in catalog)
 
 
-class TestSlopometerOnWindows:
-    """PowerShell can't run the extensionless wrapper: Windows asks which app opens it.
-    Both skills name the uv call that runs the analyzer there, and its path resolves."""
+SLOPOMETER_DOC = REPO / "references" / "slopometer.md"
 
-    @pytest.mark.parametrize("skill", ["stop-slop", "stop-slop-de"])
-    def test_skill_names_the_uv_call(self, skill):
+
+class TestSlopometerPage:
+    """The shared slopometer page names the Bash wrapper and, for PowerShell, the uv call: PowerShell can't
+    run the extensionless wrapper, and Windows asks which app opens it. Both paths resolve from the page."""
+
+    def test_page_names_the_uv_call(self):
+        text = SLOPOMETER_DOC.read_text(encoding="utf-8")
+        assert "uv run --quiet --script ../tools/analyze.py --findings --file" in text
+        assert (SLOPOMETER_DOC.parent / "../tools/analyze.py").resolve().exists()
+
+    def test_page_names_the_bash_wrapper(self):
+        text = SLOPOMETER_DOC.read_text(encoding="utf-8")
+        assert "../tools/slopometer --findings --file" in text
+        assert (SLOPOMETER_DOC.parent / "../tools/slopometer").resolve().exists()
+
+
+def _github_anchor(heading: str) -> str:
+    """The anchor GitHub gives a heading: lowercase, punctuation dropped, spaces to hyphens."""
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def _anchors(path: Path) -> set[str]:
+    text = re.sub(r"```.*?```", " ", path.read_text(encoding="utf-8"), flags=re.S)
+    return {_github_anchor(h) for h in re.findall(r"^#{1,6} (.+)$", text, flags=re.M)}
+
+
+class TestSkillPointers:
+    """Each SKILL.md points to the sections that moved out of it, and the anchors resolve,
+    so a renamed heading can't break a pointer silently."""
+
+    @pytest.mark.parametrize("skill,target", [
+        ("stop-slop", "../../references/slopometer.md"),
+        ("stop-slop", "../../references/review.md#editing-existing-text"),
+        ("stop-slop", "../../references/examples.md"),
+        ("stop-slop-de", "../../references/slopometer.md"),
+        ("stop-slop-de", "../../references/de/pruefung.md#überarbeiten"),
+        ("stop-slop-de", "../../references/de/beispiele.md"),
+    ])
+    def test_skill_links_to_moved_section(self, skill, target):
         text = (REPO / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
-        assert "uv run --quiet --script ../../tools/analyze.py --findings --file" in text
-        assert (REPO / "skills" / skill / "../../tools/analyze.py").resolve().exists()
+        assert f"]({target})" in text
 
 
 ENGLISH_SKILL_FILES = [REPO / "skills" / "stop-slop" / "SKILL.md"] + sorted((REPO / "references").glob("*.md"))
@@ -2364,6 +2398,20 @@ class TestSkillLinks:
     def test_relative_links_resolve(self, path):
         links = re.findall(r"\]\((?!https?://|#)([^)#\s]+)", _prose_only(path.read_text(encoding="utf-8")))
         assert not [link for link in links if not (path.parent / link).exists()]
+
+    @pytest.mark.parametrize("path", ENGLISH_SKILL_FILES + GERMAN_SKILL_FILES + [REPO / "README.md"],
+                             ids=lambda p: str(p.relative_to(REPO)))
+    def test_anchors_resolve(self, path):
+        links = re.findall(r"\]\((?!https?://)([^)#\s]*\.md)?#([^)\s]+)\)", _prose_only(path.read_text(encoding="utf-8")))
+        broken = [f"{file}#{anchor}" for file, anchor in links
+                  if (path.parent / (file or path.name)).exists()
+                  and anchor.lower() not in _anchors(path.parent / (file or path.name))]
+        assert not broken
+
+    def test_anchor_helper_matches_github(self):
+        assert _github_anchor('Clauses Without "That"') == "clauses-without-that"
+        assert _github_anchor("Example 21: What `harvest` reads") == "example-21-what-harvest-reads"
+        assert _github_anchor("Nominalstil und Funktionsverbgefüge") == "nominalstil-und-funktionsverbgefüge"
 
 
 class TestGermanDocumentMessages:

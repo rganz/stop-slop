@@ -10,6 +10,8 @@ Slop ist Text, durch den sich der Leser durchgraben muss: mehr Wörter als Fakte
 
 Deutsche KI-Texte haben eigene Muster. Sie folgen oft der englischen Satzlogik, stapeln Nomen, weichen dem schlichten "ist" aus und hängen Partizipien an. Dieser Skill beschreibt diese Muster für das Deutsche. Er übersetzt die englischen Regeln nicht.
 
+Die Kataloge unter `references/de/` sind lang. Nennt ein Link einen Abschnitt, such in der Datei nach dessen Überschrift und lies nur diesen Abschnitt.
+
 ## Variante
 
 Schreib Schweizer Hochdeutsch (`ch`), ausser der Nutzer sagt, das Publikum sei in Deutschland. Dann gilt die Variante `de` und die Regeln dieses Abschnitts fallen weg.
@@ -86,10 +88,7 @@ Commit-Meldungen sind englisch, dafür gilt stop-slop. Tabellen sind für Vergle
    - Chatbot-Reste: "Gerne!", "Ich hoffe, das hilft", "Lassen Sie mich wissen", Zitierreste wie `utm_source=chatgpt.com`
    - Werbesprache: "atemberaubend", "im Herzen von", "eingebettet in"
    - ein fettes Schlagwort mit Doppelpunkt am Anfang jedes Absatzes
-3. Bei Entwürfen über etwa 150 Wörter, die gespeichert werden (Doku, README, ADR, Bericht), lass den Slopometer einmal laufen:
-   `../../tools/slopometer --findings --file <pfad>`
-   Der Pfad gilt relativ zu dieser Datei, wie die Links. Die Shell startet im Projekt des Nutzers, also löse ihn zuerst auf. In PowerShell unter Windows startet `slopometer` nicht, weil die Datei keine Endung hat. Windows fragt dann nach einem Programm. Ruf dort `uv run --quiet --script ../../tools/analyze.py --findings --file <pfad>` auf. Der Slopometer erkennt Deutsch selbst und prüft für die Schweiz. Für ein Publikum in Deutschland hängst du `--variant de` an.
-   Er gibt höchstens 10 Befunde aus, jeder mit dem zitierten Satz. Korrigier die Sätze, bei denen der Befund zutrifft, und lass die anderen. Lass ihn nach dem Überarbeiten noch einmal laufen. Exit-Code 3 heisst, dass Abhängigkeiten fehlen. Sag es dem Nutzer und mach ohne sie weiter. Eine Zeile "Warning:" heisst, dass der Text weder Deutsch noch Englisch ist. Dann wende die Regeln von Hand an. Der Slopometer überspringt Inline-Code, URLs und Text in Anführungszeichen, ein zitiertes Wort ist also eine Erwähnung. Für Chat, Kommentare und kurze Nachrichten lässt du ihn weg. Was ein Befund bedeutet, steht in [Phrasen](../../references/de/phrasen.md#befunde-des-slopometers).
+3. Bei Entwürfen über etwa 150 Wörter, die gespeichert werden (Doku, README, ADR, Bericht), lass den Slopometer einmal laufen. Lies [Slopometer](../../references/slopometer.md) für den Befehl in Bash und PowerShell und halt dich daran. Der Slopometer erkennt Deutsch selbst und prüft für die Schweiz. Für ein Publikum in Deutschland hängst du `--variant de` an. Was ein Befund bedeutet, steht in [Phrasen](../../references/de/phrasen.md#befunde-des-slopometers). Für Chat, Kommentare und kurze Nachrichten lässt du ihn weg.
 4. Sag in ein bis zwei Sätzen, was du geschrieben hast und wo. Begründe nicht Ort oder Aufbau und bewerte deinen Text nicht.
 
 ## Wenn ein anderer Agent schreibt
@@ -102,24 +101,6 @@ Für ein Publikum in Deutschland ersetzt du "in Schweizer Hochdeutsch" durch "f�
 
 ## Bestehende Texte überarbeiten
 
-Wenn ein Text geprüft, gekürzt oder bereinigt werden soll:
+Wenn ein Text geprüft, gekürzt oder bereinigt werden soll, lies [Überarbeiten](../../references/de/pruefung.md#überarbeiten) und halt dich daran, bevor du etwas änderst. Dort steht, welche Formulierungen bleiben und wie du deine Fassung mit dem Original vergleichst. Für einen Prüfbericht gilt der Rest von [Prüfung](../../references/de/pruefung.md).
 
-1. Überarbeite ihn. Behalt jeden Fakt, jede Zahl, jeden Namen, jeden Befehl, jeden Link und jede Anforderung. Streich Füllstoff, Wiederholungen und Dekoration. Füg keine Aussagen hinzu. Wende die Prüfungen oben an, dann die Kataloge. Manches bleibt, wie der Autor es geschrieben hat:
-   - Zitate, Namen, Bezeichner und der Titel des Texts bleiben wörtlich. Andere Texte verweisen mit dem Titel auf ein Ticket oder ein Dokument. Schlag einen besseren Titel im Bericht vor.
-   - Ein Wort aus den Musterlisten bleibt, wenn es einen Fakt trägt. Streich das Wort und lies den Satz noch einmal. Sagt er jetzt weniger, behalt das Wort oder sag den Fakt schlicht. Eine Gegenüberstellung, deren verneinte Hälfte ein Fakt ist, bleibt ebenfalls: "wiederholt die Anfrage, statt sie zu verwerfen". Wer "statt" durch "und nicht" ersetzt, behält den Gegensatz und macht den Satz schlechter.
-   - Was du aus dem Text nicht klären kannst, bleibt stehen: ein relatives Datum ("heute Abend"), eine Zahl ohne Einheit, ein unklares "es". Eine Vermutung über Datum, Einheit oder Ursache wäre eine neue Aussage.
-   - Die Stimme des Autors bleibt. Glätte keine Mundart-Färbung, keinen persönlichen Ausdruck und keinen Humor, nur weil er nicht ins Muster passt.
-2. Vergleich die Überarbeitung mit dem Original, Fakt für Fakt. Such jede Zahl, jedes Datum, jeden Namen, jeden Bezeichner, jeden Link, jedes Zitat, jeden Entscheid und jede offene Frage des Originals in deiner Fassung. Dann lies deine Fassung auf alles, was das Original nicht sagt: eine Einheit, ein Datum, eine Ursache, eine Anzahl. Stell den Originalwortlaut überall her, wo ein Fakt fehlt, sich verändert hat oder neu ist.
-3. Sag in ein bis zwei Sätzen, was du geändert hast, wie viele Fakten du verglichen hast und welche du wiederhergestellt hast. Nenn jede Stelle, an der du eine unklare Formulierung stehen gelassen hast.
-
-Für einen Prüfbericht statt einer Überarbeitung gilt [Prüfung](../../references/de/pruefung.md): Wall of Shame und Bewertung.
-
-## Beispiele
-
-Status-Update. Vorher: "**Ursache:** Der Token-Refresh läuft vor dem Cache-Warmup. Darüber hinaus spielt die Initialisierung eine zentrale Rolle, weshalb eine robuste Lösung ein Überdenken des gesamten Lebenszyklus erfordert." Nachher: "Das Dashboard zeigt nach einem Neustart veraltete Zahlen. Der Token-Refresh läuft, bevor der Cache bereit ist, deshalb schlagen die ersten Abfragen fehl. Ich verschiebe den Refresh hinter den Warmup. Du musst nichts tun."
-
-E-Mail an einen Kunden in der Schweiz. Vorher: "Gerne lassen wir Ihnen das Angebot für die Renovierung zukommen. Die Kosten belaufen sich auf 12.500,00 CHF, wobei eine Umsetzung binnen vier Wochen realisierbar ist." Nachher: "Im Anhang finden Sie unsere Offerte für die Renovation. Sie kostet CHF 12'500.00 und wir können innert vier Wochen umbauen."
-
-Code-Kommentar in einer Datei mit einzeiligen deutschen Kommentaren. Vorher: "Diese Hilfsfunktion dient als zentrale Komponente zur Normalisierung der eingehenden Mandantenkennung, wodurch konsistente Abfragen gewährleistet werden." Nachher: "Normalisiert die Mandanten-ID für Cache-Abfragen."
-
-Weitere Paare vor und nach der Überarbeitung: [Beispiele](../../references/de/beispiele.md).
+Paare vor und nach der Überarbeitung stehen in [Beispiele](../../references/de/beispiele.md).

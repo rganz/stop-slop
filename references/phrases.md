@@ -263,7 +263,7 @@ Pasted chatbot output also leaves citation and wrapper debris. Remove it. The li
 
 Technical writing rarely contains "delve" or "tapestry." Its filler is "load-bearing," "not merely," "deliberately" and "exactly." Each of these defends a claim against doubt the reader never raised, and none of them adds a fact.
 
-That holds for your own text, where you can state the fact instead. In someone else's text, one of these words can carry a fact that the text states nowhere else. "Deliberately" can be the only sign that someone chose the behaviour. Test the word before you cut it: see [Reviewing existing text](../skills/stop-slop/SKILL.md#reviewing-existing-text).
+That holds for your own text, where you can state the fact instead. In someone else's text, one of these words can carry a fact that the text states nowhere else. "Deliberately" can be the only sign that someone chose the behaviour. Test the word before you cut it: see [Editing existing text](review.md#editing-existing-text).
 
 **Method for every count below.** Two corpora: 1.82M words of assistant chat output (10,369 turns) and 1.02M words of engineering blueprints (265 markdown files). Fenced code blocks and injected skill context are stripped first. The `_split_sentences` splitter in `tools/analyze.py` at commit `b287cc1` produced 87,261 chat sentences and 48,739 blueprint sentences. The markdown-aware splitter that replaced it counts differently. Word counts are case-insensitive with word boundaries. Both corpora are live and grow, so treat the proportions as the durable claim and the absolute counts as a snapshot.
 

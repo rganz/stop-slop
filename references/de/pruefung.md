@@ -1,6 +1,16 @@
 # Prüfung
 
-Lies diese Datei, wenn der Nutzer einen Prüfbericht, eine Bewertung oder eine Liste der schlimmsten Stellen will, nicht nur eine Überarbeitung. Wenn du überarbeitest, gelten zuerst die Schritte unter [Bestehende Texte überarbeiten](../../skills/stop-slop-de/SKILL.md#bestehende-texte-überarbeiten). Ein Wort, das eine Prüfung unten streichen würde, bleibt, wenn es einen Fakt trägt. Zitate, Namen, Bezeichner und der Titel bleiben, wie sie sind.
+Lies diese Datei, wenn ein bestehender Text geprüft, gekürzt oder bereinigt werden soll. Überarbeite ihn mit den Schritten unter [Überarbeiten](#überarbeiten). Für einen Prüfbericht oder eine Bewertung kommen die [Prüfliste](#prüfliste), die [Wall of Shame](#wall-of-shame) und die [Bewertung](#bewertung) dazu. Auch im Prüfbericht bleibt ein Wort, das eine Prüfung streichen würde, wenn es einen Fakt trägt. Zitate, Namen, Bezeichner und der Titel bleiben, wie sie sind.
+
+## Überarbeiten
+
+1. Überarbeite den Text. Behalt jeden Fakt, jede Zahl, jeden Namen, jeden Befehl, jeden Link und jede Anforderung. Streich Füllstoff, Wiederholungen und Dekoration. Füg keine Aussagen hinzu. Wende die Regeln des [Skills](../../skills/stop-slop-de/SKILL.md) an, dann die Kataloge [Phrasen](phrasen.md), [Strukturen](strukturen.md) und [Helvetismen](helvetismen.md). Manches bleibt, wie der Autor es geschrieben hat:
+   - Zitate, Namen, Bezeichner und der Titel des Texts bleiben wörtlich. Andere Texte verweisen mit dem Titel auf ein Ticket oder ein Dokument. Schlag einen besseren Titel im Bericht vor.
+   - Ein Wort aus den Musterlisten bleibt, wenn es einen Fakt trägt. Streich das Wort und lies den Satz noch einmal. Sagt er jetzt weniger, behalt das Wort oder sag den Fakt schlicht. Eine Gegenüberstellung, deren verneinte Hälfte ein Fakt ist, bleibt ebenfalls: "wiederholt die Anfrage, statt sie zu verwerfen". Wer "statt" durch "und nicht" ersetzt, behält den Gegensatz und macht den Satz schlechter.
+   - Was du aus dem Text nicht klären kannst, bleibt stehen: ein relatives Datum ("heute Abend"), eine Zahl ohne Einheit, ein unklares "es". Eine Vermutung über Datum, Einheit oder Ursache wäre eine neue Aussage.
+   - Die Stimme des Autors bleibt. Glätte keine Mundart-Färbung, keinen persönlichen Ausdruck und keinen Humor, nur weil er nicht ins Muster passt.
+2. Vergleich die Überarbeitung mit dem Original, Fakt für Fakt. Such jede Zahl, jedes Datum, jeden Namen, jeden Bezeichner, jeden Link, jedes Zitat, jeden Entscheid und jede offene Frage des Originals in deiner Fassung. Dann lies deine Fassung auf alles, was das Original nicht sagt: eine Einheit, ein Datum, eine Ursache, eine Anzahl. Stell den Originalwortlaut überall her, wo ein Fakt fehlt, sich verändert hat oder neu ist.
+3. Sag in ein bis zwei Sätzen, was du geändert hast, wie viele Fakten du verglichen hast und welche du wiederhergestellt hast. Nenn jede Stelle, an der du eine unklare Formulierung stehen gelassen hast.
 
 ## Prüfliste
 
