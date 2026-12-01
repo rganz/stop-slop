@@ -19,6 +19,8 @@ claude plugin install stop-slop@stop-slop
 
 Then ask: `/stop-slop:stop-slop Review README.md. Keep the facts; cut filler and repetition.`
 
+For German text, the plugin has a second skill: `/stop-slop:stop-slop-de Überarbeite die Mail an den Kunden.` It writes Swiss Standard German unless you say the readers are in Germany.
+
 For other agents, load [the skill](skills/stop-slop/SKILL.md) and keep its linked references accessible.
 For Hermes, the root [`plugin.json`](plugin.json) is the plugin manifest.
 Agents load it before they write text for a person, such as a PR description, comment, email, doc or explanation, and when you ask for a review.
@@ -49,6 +51,7 @@ The skill reviews meaning and context. The analyzer flags sentences to inspect; 
 - [Visuals](references/visuals.md): choosing tables, diagrams, and prose.
 - [Contrast research](references/contrastive-framing-research.md): legitimate contrasts versus redundant framing.
 - [More examples](references/examples.md#texts-from-repositories): edits from public repositories.
+- [German skill](skills/stop-slop-de/SKILL.md) and its catalogs in German: [Phrasen](references/de/phrasen.md), [Strukturen](references/de/strukturen.md), [Prüfung](references/de/pruefung.md), [Beispiele](references/de/beispiele.md), [Helvetismen](references/de/helvetismen.md). [Lizenzen](references/de/lizenzen.md) lists the parts under other licenses.
 
 ### Evidence
 
@@ -84,7 +87,7 @@ Source-aware judgments, such as whether prose duplicates code or invents rationa
 
 Fork of [Hardik Pandya's stop-slop](https://github.com/hardikpandya/stop-slop), maintained by abossard and, since version 1.1.0, by rganz.
 This fork adds plugin packaging, a Python prose analyzer, research citations, and technical-writing and visual guidance.
-[MIT license](LICENSE).
+[MIT license](LICENSE). The German catalogs build on LOGIN's vermenschlichen (MIT), and `references/de/helvetismen.md` is CC BY-SA 4.0, see [Lizenzen](references/de/lizenzen.md).
 
 ## Real examples
 

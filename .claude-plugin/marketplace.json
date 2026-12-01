@@ -10,7 +10,7 @@
     {
       "name": "stop-slop",
       "source": "./",
-      "description": "Skill that sizes text to what the reader needs while drafting, then catches filler, invented claims, structural clichés and AI tells."
+      "description": "Skills for English and German text that size it to what the reader needs while drafting, then catch filler, invented claims, structural clichés and AI tells."
     }
   ]
 }

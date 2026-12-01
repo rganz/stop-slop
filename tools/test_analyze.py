@@ -2067,6 +2067,45 @@ class TestSwissMoney:
         assert _german_issues(analyze_module, "Das Abo kostet 12,50 Euro.", variant="de") == []
 
 
+REPO = Path(__file__).parent.parent
+GERMAN_SKILL_FILES = [REPO / "skills" / "stop-slop-de" / "SKILL.md"] + sorted(
+    p for p in (REPO / "references" / "de").glob("*.md") if p.name != "helvetismen.md"
+)
+
+
+def _prose_only(markdown: str) -> str:
+    """Markdown without code blocks and inline code, where examples of wrong spelling may stand."""
+    markdown = re.sub(r"```.*?```", " ", markdown, flags=re.S)
+    return re.sub(r"`[^`\n]*`", " ", markdown)
+
+
+class TestGermanSkillFiles:
+    """The German skill follows its own ch rules, and its catalog explains every German finding."""
+
+    def test_skill_files_exist(self):
+        names = {p.name for p in GERMAN_SKILL_FILES}
+        assert {"SKILL.md", "phrasen.md", "strukturen.md", "pruefung.md", "beispiele.md"} <= names
+
+    @pytest.mark.parametrize("path", GERMAN_SKILL_FILES, ids=lambda p: p.name)
+    def test_no_eszett_or_typographic_quotes(self, path):
+        prose = _prose_only(path.read_text(encoding="utf-8"))
+        assert "ß" not in prose
+        assert not re.search("[„“”«»‹›]", prose)
+
+    def test_catalog_explains_every_german_finding(self, analyze_module):
+        de = analyze_module.slopcore.profile("de")
+        labels = {label for label, _, _ in de.TELLS} | {label for label, _, _ in de.VARIANT_RULES}
+        labels |= {"Wort aus Deutschland", "Eszett", "Anführungszeichen", "Tausendertrennzeichen",
+                   "Geldbetrag", "Platzhalter", "Chatbot-Artefakt"}
+        catalog = "".join(p.read_text(encoding="utf-8") for p in GERMAN_SKILL_FILES)
+        assert not sorted(label for label in labels if label not in catalog)
+
+    @pytest.mark.parametrize("path", GERMAN_SKILL_FILES, ids=lambda p: p.name)
+    def test_relative_links_resolve(self, path):
+        links = re.findall(r"\]\((?!https?://|#)([^)#\s]+)", path.read_text(encoding="utf-8"))
+        assert not [link for link in links if not (path.parent / link).exists()]
+
+
 class TestGermanDocumentMessages:
     """The document-wide checks speak the language of the text."""
 

@@ -1,12 +1,14 @@
 ---
 name: stop-slop
-description: "Write prose that gives the reader the facts without filler, invented claims or AI tells, and review existing text for the same. Use before writing anything that a person will read, even short text: PR descriptions, commit messages, issue and review comments, emails, status updates, READMEs, docs, ADRs, plans, code comments and chat explanations. Also use when asked to review, shorten, clean up or de-slop text, a diagram or a table."
+description: "Write English prose that gives the reader the facts without filler, invented claims or AI tells, and review existing text for the same. Use before writing anything that a person will read, even short text: PR descriptions, commit messages, issue and review comments, emails, status updates, READMEs, docs, ADRs, plans, code comments and chat explanations. Also use when asked to review, shorten, clean up or de-slop text, a diagram or a table. For German text, use stop-slop-de."
 when_to_use: "Before drafting text for a reader, and when asked to review, shorten or clean up prose, a diagram or a table."
 ---
 
 # Stop Slop
 
 Slop is text that the reader has to dig through: more words than facts, claims nobody checked, phrasing from a template. Preference tuning rewarded length, formatting and familiar phrases, so models drift toward it by default. Readers judge slop mostly by relevance and density, so most of the fix happens before the first sentence.
+
+This skill is for English text. For German text, use stop-slop-de. When a text mixes languages, the language of the prose decides.
 
 ## Before you write
 
