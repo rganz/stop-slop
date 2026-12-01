@@ -1,7 +1,7 @@
 {
   "name": "stop-slop",
   "description": "Prevent and remove AI writing patterns in English and German prose: size text to what the reader needs, then catch filler, invented claims and AI tells.",
-  "version": "1.12.0-rganz",
+  "version": "1.13.0-rganz",
   "author": {
     "name": "Hardik Pandya (forked by abossard, then rganz)",
     "url": "https://hvpandya.com"

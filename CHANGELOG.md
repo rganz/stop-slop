@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-01 (1.13.0-rganz)
 
 ### Changed
 - `tools/profile_de.py` declares each German check once, in `CHECKS`: its label, whether it is exact, a Lookup or a document check, whether it runs for `ch` only, its calibration rate, whether headings keep it and its message. The pattern Lookups keep their rows in `TELLS` and `VARIANT_RULES`, which `CHECKS` takes in. `CALIBRATED`, the heading prefixes and the messages of the two document checks in the core come from it. The rates were code comments. German output doesn't change.
