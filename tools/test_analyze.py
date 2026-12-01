@@ -1910,7 +1910,7 @@ class TestGermanTells:
         assert _tells(analyze_module, text).get(label) == 1
 
     @pytest.mark.parametrize("text", [
-        "Der Server startete neu, und die Daten blieben erhalten.",
+        "Der Server startete neu und die Daten blieben erhalten.",
         "Die Rolle des Administrators hat Schreibrechte auf alle Tabellen.",
         "Das Team spielte am Freitag Fussball.",
         "Der Kunde wünscht nicht nur eine Offerte.",
@@ -2032,6 +2032,230 @@ class TestSwissGermanyWords:
         assert not [i for i in _german_issues(analyze_module, text) if i.startswith("Wort aus Deutschland")]
 
 
+def _examples(analyze_module, text, label, variant="ch"):
+    result = analyze_module.analyze_text(text, language="de", variant=variant)
+    return result["german_lookup_examples"].get(label, [])
+
+
+class TestGermanVerbBracket:
+    """Satzklammer: words between the finite auxiliary and the verb at the clause end."""
+
+    LONG = ("Wir haben die Konfiguration der Schnittstelle zum Lohnsystem nach den Rückmeldungen "
+            "aus dem Test mit den drei Pilotkunden im Oktober angepasst.")
+
+    def test_long_bracket_counted(self, analyze_module):
+        assert _examples(analyze_module, self.LONG, "Satzklammer") == [
+            'Satzklammer: "haben … angepasst": 18 Wörter in der Klammer, umstellen oder teilen'
+        ]
+
+    @pytest.mark.parametrize("text", [
+        "Nach dem Test haben wir die Schnittstelle angepasst.",
+        "Wir prüfen es, weil wir die Konfiguration der Schnittstelle zum Lohnsystem nach den "
+        "Rückmeldungen aus dem Test mit den drei Pilotkunden im Oktober angepasst haben.",
+        "Der Kunde hat gestern angerufen.",
+    ])
+    def test_short_or_verb_final_not_counted(self, analyze_module, text):
+        assert "Satzklammer" not in _tells(analyze_module, text)
+
+    def test_calibrated_from_twelve_words(self, analyze_module):
+        """Calibrated: 22 of 32 brackets of 12 words or more were real, none under 10."""
+        twelve = "Wir haben die Schnittstelle zum Lohnsystem nach dem Test mit den drei neuen Pilotkunden angepasst."
+        eleven = "Wir haben die Schnittstelle zum Lohnsystem nach dem Test mit den drei Pilotkunden angepasst."
+        assert _german_issues(analyze_module, twelve) == [
+            'Satzklammer: "haben … angepasst": 12 Wörter in der Klammer, umstellen oder teilen'
+        ]
+        assert _german_issues(analyze_module, eleven) == []
+
+
+class TestGermanGenitiveChain:
+    """Genitivkette: two or more genitive attributes in a row."""
+
+    def test_chain_counted(self, analyze_module):
+        text = "Die Prüfung der Einhaltung der Vorgaben des Datenschutzes dauert lange."
+        assert _examples(analyze_module, text, "Genitivkette") == [
+            'Genitivkette: "Prüfung der Einhaltung der Vorgaben des Datenschutzes": auflösen'
+        ]
+
+    @pytest.mark.parametrize("text", [
+        "Die Liste der Kunden ist lang.",
+        "Der Lohn des Monats und die Spesen der Reise sind bezahlt.",
+    ])
+    def test_single_genitive_not_counted(self, analyze_module, text):
+        assert "Genitivkette" not in _tells(analyze_module, text)
+
+
+class TestGermanLongCompound:
+    """Langes Kompositum: a noun with many letters, or three hyphenated parts."""
+
+    @pytest.mark.parametrize("text,message", [
+        ("Das Mandantenkonfigurationsänderungsprotokoll ist voll.",
+         'Langes Kompositum: "Mandantenkonfigurationsänderungsprotokoll": 41 Buchstaben, auflösen'),
+        ("Wir drucken die Offene-Rechnungen-Kundenliste aus.",
+         'Langes Kompositum: "Offene-Rechnungen-Kundenliste": 27 Buchstaben, auflösen'),
+    ])
+    def test_long_compound_counted(self, analyze_module, text, message):
+        assert _examples(analyze_module, text, "Langes Kompositum") == [message]
+
+    @pytest.mark.parametrize("text", [
+        "Die Lohnabrechnung ist fertig.",
+        "Die E-Mail-Adresse fehlt im Formular.",
+        "Die SAP-HR-Schnittstelle läuft.",
+    ])
+    def test_short_or_known_compound_not_counted(self, analyze_module, text):
+        assert "Langes Kompositum" not in _tells(analyze_module, text)
+
+
+class TestGermanSupportVerbs:
+    """Funktionsverbgefüge: a pale verb and a noun that carries the action."""
+
+    @pytest.mark.parametrize("text,phrases", [
+        ("Wir müssen eine Entscheidung treffen und das Verfahren kommt zur Anwendung.",
+         ["Entscheidung treffen", "zur Anwendung kommen"]),
+        ("Wir führen die Prüfung der Unterlagen morgen durch.", ["Prüfung durchführen"]),
+        ("Das Team zieht eine Verschiebung in Erwägung.", ["in Erwägung ziehen"]),
+    ])
+    def test_support_verb_counted(self, analyze_module, text, phrases):
+        assert _examples(analyze_module, text, "Funktionsverbgefüge") == [
+            f'Funktionsverbgefüge: "{phrase}": das Verb nehmen' for phrase in phrases
+        ]
+
+    @pytest.mark.parametrize("text", [
+        "Wir treffen uns am Freitag.",
+        "Die Anwendung kommt morgen.",
+        "Wir führen den Hund durch den Park.",
+    ])
+    def test_plain_verbs_not_counted(self, analyze_module, text):
+        assert "Funktionsverbgefüge" not in _tells(analyze_module, text)
+
+    @pytest.mark.parametrize("text", [
+        "Wir stellen die Daten ab Montag zur Verfügung.",
+        "Die Firma nimmt das neue Rechenzentrum im März in Betrieb.",
+        "Der Kanton trifft Massnahmen gegen die Trockenheit.",
+    ])
+    def test_fixed_terms_not_counted(self, analyze_module, text):
+        """Real false positives from the calibration corpus: fixed terms with no plainer verb."""
+        assert "Funktionsverbgefüge" not in _tells(analyze_module, text)
+
+    def test_calibrated_is_a_finding(self, analyze_module):
+        """Calibrated: 59 of 71 matches real, once the fixed terms above stay out."""
+        assert _german_issues(analyze_module, "Die Auszahlung erfolgt am Monatsende.") == [
+            'Funktionsverbgefüge: "Auszahlung erfolgen": das Verb nehmen'
+        ]
+
+
+class TestGermanNounStyle:
+    """Nominalstil: a sentence with several nouns on -ung, -heit, -keit or -tion."""
+
+    def test_noun_style_counted(self, analyze_module):
+        text = "Nach Durchführung der Prüfung erfolgt die Sicherstellung der Verfügbarkeit."
+        assert _examples(analyze_module, text, "Nominalstil") == [
+            'Nominalstil: "Durchführung, Prüfung, Sicherstellung, Verfügbarkeit": Verben nehmen'
+        ]
+
+    def test_few_nominalizations_not_counted(self, analyze_module):
+        text = "Nachdem wir die Unterlagen geprüft haben, schicken wir die Rechnung."
+        assert "Nominalstil" not in _tells(analyze_module, text)
+
+
+class TestSwissCommaBeforeUnd:
+    """ch house rule: no comma before und or oder between main clauses, items or equal clauses."""
+
+    @pytest.mark.parametrize("text,conjunction", [
+        ("Der Server startet neu, und die Daten bleiben erhalten.", "und"),
+        ("Backend, Frontend, und Datenbank laufen.", "und"),
+        ("Wir prüfen, weil der Build läuft, und weil die Tests grün sind.", "und"),
+        ("Wir verschieben den Release, oder wir lassen das Feature weg.", "oder"),
+    ])
+    def test_comma_counted(self, analyze_module, text, conjunction):
+        assert _examples(analyze_module, text, "Komma vor und") == [
+            f'Komma vor und: ", {conjunction}": Komma streichen'
+        ]
+
+    @pytest.mark.parametrize("text", [
+        "Er sagt, dass der Test grün ist, und schliesst das Ticket.",
+        "Er versuchte, das Problem zu lösen, und ging dann nach Hause.",
+        "Der Server, der gestern abstürzte, und die Datenbank laufen wieder.",
+        "Wir ändern das Format, und zwar sofort.",
+        "Der Server startet neu und die Daten bleiben erhalten.",
+    ])
+    def test_needed_or_missing_comma_not_counted(self, analyze_module, text):
+        assert "Komma vor und" not in _tells(analyze_module, text)
+
+    @pytest.mark.parametrize("text", [
+        "Sie gründete einen Verein, dem vier Firmen angehörten, und leitete ihn zehn Jahre.",
+        "Wir schicken die Datei per Mail, zum Beispiel an das Sekretariat, oder per Post.",
+        "Wir warten, weil der Kunde verlangt, dass alle Daten stimmen, und weil der Test noch läuft.",
+        "Die Bank wird Sie nie bitten, Ihr Passwort zu nennen, oder Ihnen einen Link schicken.",
+        "Kein Plan, und sei er noch so klug, übersteht den ersten Tag.",
+        "Das Team nutzt mehrere Werkzeuge, darunter ein Skript für die Tests, und arbeitet damit schneller.",
+    ])
+    def test_comma_closing_clause_or_insertion_not_counted(self, analyze_module, text):
+        """Shapes of real false positives from the calibration corpus."""
+        assert "Komma vor und" not in _tells(analyze_module, text)
+
+    def test_germany_keeps_the_comma(self, analyze_module):
+        text = "Der Server startet neu, und die Daten bleiben erhalten."
+        assert "Komma vor und" not in _tells(analyze_module, text, variant="de")
+
+    def test_calibrated_is_a_finding(self, analyze_module):
+        """Calibrated: 98 of 108 corpus matches real."""
+        assert _german_issues(analyze_module, "Der Server startet neu, und die Daten bleiben erhalten.") == [
+            'Komma vor und: ", und": Komma streichen'
+        ]
+
+    def test_cli_prints_the_finding(self):
+        proc = subprocess.run(
+            [sys.executable, TOOL, "--lang", "de", "--findings"],
+            input="Der Server startet neu, und die Daten bleiben erhalten.\n",
+            capture_output=True, text=True, encoding="utf-8", timeout=120,
+        )
+        assert proc.returncode == 0, proc.stderr[-400:]
+        assert 'Komma vor und: ", und": Komma streichen' in proc.stdout
+
+
+class TestGermanInterpretationTail:
+    """Angehängte Deutung: a tail that interprets the sentence, like English ", highlighting ..."."""
+
+    @pytest.mark.parametrize("text", [
+        "Der Server lief ein Jahr ohne Ausfall, was die Qualität des Teams unterstreicht.",
+        "Die Firma baute ein zweites Werk, wodurch ihre Stellung im Markt gestärkt wurde.",
+        "Der Umsatz stieg um 20 Prozent, was zeigt, dass die Strategie aufgeht.",
+    ])
+    def test_tail_counted(self, analyze_module, text):
+        assert _tells(analyze_module, text).get("Angehängte Deutung") == 1
+
+    @pytest.mark.parametrize("text", [
+        "Er fragte, was das Diagramm zeigt.",
+        "Wir senken die Preise, wodurch der Umsatz sinkt.",
+    ])
+    def test_plain_clause_not_counted(self, analyze_module, text):
+        assert "Angehängte Deutung" not in _tells(analyze_module, text)
+
+
+class TestGermanLongSentence:
+    """Langer Satz: more words than the German threshold."""
+
+    LONG = ("Der Kunde hat am Montag angerufen, weil die Rechnung für den Oktober zwei Positionen "
+            "enthält, die er nicht bestellt hat, und er möchte, dass wir sie bis Ende der Woche korrigieren.")
+
+    def test_long_sentence_counted(self, analyze_module):
+        assert _examples(analyze_module, self.LONG, "Langer Satz") == [
+            "Langer Satz (31 Wörter): beim zweiten Verb neu anfangen"
+        ]
+
+    def test_calibrated_from_28_words(self, analyze_module):
+        """Calibrated: 25 of 37 sentences of 28 words or more were real, none from 20 to 27."""
+        assert "Langer Satz (31 Wörter): beim zweiten Verb neu anfangen" in _german_issues(analyze_module, self.LONG)
+        words = " ".join(["Wort"] * 26)
+        assert "Langer Satz" not in _tells(analyze_module, f"Der {words}.")  # 27 words
+        assert "Langer Satz" in _tells(analyze_module, f"Der {words} Wort.")  # 28 words
+
+    def test_short_sentence_and_heading_not_counted(self, analyze_module):
+        heading = "# " + self.LONG.rstrip(".")
+        assert "Langer Satz" not in _tells(analyze_module, "Der Kunde hat am Montag angerufen.")
+        assert "Langer Satz" not in _tells(analyze_module, heading)
+
+
 class TestGermanPlaceholders:
     """Placeholders match exact strings, so they add findings without calibration."""
 
@@ -2110,6 +2334,8 @@ class TestGermanCatalogCoverage:
         labels = {label for label, _, _ in de.TELLS} | {label for label, _, _ in de.VARIANT_RULES}
         labels |= {"Wort aus Deutschland", "Eszett", "Anführungszeichen", "Tausendertrennzeichen",
                    "Geldbetrag", "Platzhalter", "Chatbot-Artefakt"}
+        labels |= {"Satzklammer", "Genitivkette", "Langes Kompositum", "Funktionsverbgefüge", "Nominalstil",
+                   "Komma vor und", "Langer Satz"}
         catalog = "".join(p.read_text(encoding="utf-8") for p in GERMAN_SKILL_FILES)
         assert not sorted(label for label in labels if label not in catalog)
 

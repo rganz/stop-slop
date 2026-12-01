@@ -8,7 +8,7 @@ Geh zuerst die Fragen in [SKILL.md](../../skills/stop-slop-de/SKILL.md#nach-dem-
 
 - Leeres Verstärkungswort ("wirklich", "genau", "tatsächlich", "eigentlich")? Streichen.
 - Passiv ohne Handelnden, wo der Handelnde zählt? Nennen, wer oder was handelt. Software zählt.
-- Stehen zwischen Hilfsverb und Partizip mehr als etwa acht Wörter? Umstellen oder teilen. Siehe [Satzklammer](strukturen.md#satzklammer).
+- Stehen zwischen Hilfsverb und Partizip zwölf Wörter oder mehr? Umstellen oder teilen. Siehe [Satzklammer](strukturen.md#satzklammer).
 - Ein Wort aus drei oder mehr Nomen, eine Kette aus zwei Genitiven? Auflösen. Siehe [Komposita](strukturen.md#komposita-und-genitivketten).
 - "eine Prüfung durchführen", "zur Anwendung kommen", viele Wörter auf -ung? Das Verb nehmen. Siehe [Nominalstil](strukturen.md#nominalstil-und-funktionsverbgefüge).
 - "dient als", "fungiert als", "stellt eine … dar", "verfügt über"? "ist" oder "hat" schreiben.
@@ -25,7 +25,7 @@ Geh zuerst die Fragen in [SKILL.md](../../skills/stop-slop-de/SKILL.md#nach-dem-
 - "entscheidend", "zentral", "nicht verhandelbar" als Etikett? Die Folge nennen. Echte Anforderungen bleiben.
 - "bewusst", "absichtlich", "gezielt"? Jede Wahl war das. Den Mechanismus nennen.
 - Fettes Schlagwort mit Doppelpunkt am Absatzanfang? Den Satz ohne Feldnamen schreiben.
-- Satz über 25 Wörter? Beim zweiten Verb neu anfangen.
+- Satz mit 28 Wörtern oder mehr? Beim zweiten Verb neu anfangen.
 - Bewertet der Text sich selbst ("sauber", "robust", "elegant")? Die Zahl nennen.
 - Beginnt die Antwort mit "Du hast recht" oder "Gute Frage"? Die Korrektur zeigt es.
 - Endet sie mit "Ich hoffe, das hilft" oder "Melde dich, wenn"? Streichen.
@@ -38,7 +38,7 @@ Für die Variante `ch` zusätzlich:
 
 - Ein `ß` ausserhalb von Code und wörtlichen Zitaten? "ss" schreiben.
 - Guillemets, deutsche oder typografische englische Anführungszeichen? Gerade setzen.
-- Komma vor "und" oder "oder" zwischen Hauptsätzen oder Aufzählungsgliedern? Streichen. Das Komma nach einem Nebensatz bleibt.
+- Komma vor "und" oder "oder" zwischen Hauptsätzen, Aufzählungsgliedern oder gleichrangigen Nebensätzen? Streichen. Das Komma nach einem Nebensatz, einer Infinitivgruppe oder einem Einschub bleibt.
 - `1.000` statt `1'000`, `CHF 12,50` statt `CHF 12.50`? Schweizer Schreibweise.
 - "etwa" vor einem Beispiel, "Salär", ein Wort aus Deutschland? Siehe [Varianten](phrasen.md#varianten).
 

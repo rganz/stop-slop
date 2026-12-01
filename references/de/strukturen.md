@@ -2,7 +2,7 @@
 
 Lies diese Datei, wenn ein deutscher Satz schwer zu lesen ist und du wissen willst, warum. Die Muster betreffen den Bau von Sätzen und Texten, nicht einzelne Wörter. Für Wörter und Wendungen gilt [Phrasen](phrasen.md).
 
-Die meisten dieser Muster prüft der Slopometer noch nicht. Die Prüfungen, die den Satzbau brauchen (Satzklammer, Komposita, Genitivketten, Funktionsverbgefüge, Komma vor "und"), kommen erst, wenn sie auf dem Korpus genug echte Funde haben.
+Der Slopometer meldet die Satzklammer, lange Sätze und Funktionsverbgefüge. Lange Komposita, Genitivketten, Nominalstil und angehängte Deutungen zählt er nur als Kennzahl, weil auf dem Korpus zu wenige ihrer Funde echt waren. Die übrigen Muster prüft er nicht.
 
 ## Satzklammer
 
@@ -11,7 +11,11 @@ Im Deutschen steht das Hilfsverb vorn und das Partizip oder der Infinitiv am End
 - Statt: "Wir haben die Konfiguration der Schnittstelle zum Lohnsystem nach den Rückmeldungen aus dem Test mit den drei Pilotkunden im Oktober angepasst."
 - Besser: "Nach dem Test mit drei Pilotkunden im Oktober haben wir die Schnittstelle zum Lohnsystem angepasst."
 
-Halt die Klammer bei höchstens etwa acht Wörtern, einem vorläufigen Wert bis zur Kalibrierung. Stell eine Zeitangabe oder einen Grund ins Vorfeld, zieh einen Teil hinter das Verb ("Wir haben angepasst, was die Pilotkunden gemeldet haben") oder mach zwei Sätze daraus.
+Hat die Klammer zwölf Wörter oder mehr, stell eine Zeitangabe oder einen Grund ins Vorfeld, zieh einen Teil hinter das Verb ("Wir haben angepasst, was die Pilotkunden gemeldet haben") oder mach zwei Sätze daraus. Befund `Satzklammer`. Eine Klammer mit einer Aufzählung von Namen liest sich auch lang gut.
+
+## Lange Sätze
+
+Ein Satz mit 28 Wörtern oder mehr ist meist schwer in einem Zug zu lesen. Fang beim zweiten Verb einen neuen Satz an. Befund `Langer Satz`. Eine lange Aufzählung darf bleiben, wenn sie sich leicht liest, oder sie wird eine Liste.
 
 ## Komposita und Genitivketten
 
@@ -23,6 +27,8 @@ Deutsch kann Nomen beliebig zusammensetzen. Ab etwa drei Gliedern muss der Leser
 - Besser: "prüfen, ob wir den Datenschutz einhalten"
 
 Fachbegriffe, die der Leser kennt, bleiben ("Lohnabrechnung", "Pikettdienst"). Neue Zusammensetzungen, die du während der Arbeit gebildet hast, löst du auf.
+
+Der Slopometer kann ein Wort nicht in seine Glieder zerlegen. Er zählt Nomen mit mehr als 20 Buchstaben und Zusammensetzungen aus drei Teilen mit Bindestrich als `Langes Kompositum`, Ketten aus zwei Genitiven als `Genitivkette`. Beides sind Kennzahlen, denn die meisten langen Wörter und Ketten im Korpus waren Fachbegriffe, Amtsnamen oder Titel.
 
 ## Nominalstil und Funktionsverbgefüge
 
@@ -38,6 +44,9 @@ Sprachmodelle schreiben deutlich mehr Nominalisierungen als Menschen (Reinhart u
 | zur Kenntnis nehmen | beachten, lesen |
 | nach Durchführung der Prüfung der Unterlagen | nachdem wir die Unterlagen geprüft haben |
 | die Sicherstellung der Verfügbarkeit | dafür sorgen, dass es läuft |
+| Die Auszahlung erfolgt am Monatsende. | Wir zahlen am Monatsende aus. |
+
+Der Slopometer meldet solche Paare als `Funktionsverbgefüge`, auch "erfolgen", "durchführen" und "vornehmen" mit einem Nomen auf -ung oder -tion. "zur Verfügung stellen", "in Betrieb nehmen" und "Massnahmen treffen" bleiben, weil es kein schlichteres Verb gibt. Sätze mit drei oder mehr Wörtern auf -ung, -heit, -keit und -tion zählt er als `Nominalstil` (noch eine Kennzahl).
 
 Das Passiv tilgst du nicht pauschal. Menschen nutzen Passivsätze ohne Handelnden sogar häufiger als Modelle. Nenn den Handelnden, wenn er für den Leser zählt.
 
@@ -56,7 +65,7 @@ KI-Texte weichen dem schlichten "ist", "sind" und "hat" aus. Befund `Kopula umga
 
 ## Angehängte Partizipien
 
-Ein Satz endet mit einer Deutung, die nichts hinzufügt: "…, wodurch die Bedeutung unterstrichen wird", "…, was seine Rolle hervorhebt", "…, was zeigt, dass …". Das englische Vorbild ist ", highlighting …" oder ", ensuring …". Im Deutschen fallen diese Anhängsel besonders auf, weil sie seltener sind.
+Ein Satz endet mit einer Deutung, die nichts hinzufügt: "…, wodurch die Bedeutung unterstrichen wird", "…, was seine Rolle hervorhebt", "…, was zeigt, dass …". Das englische Vorbild ist ", highlighting …" oder ", ensuring …". Im Deutschen fallen diese Anhängsel besonders auf, weil sie seltener sind. Befund `Angehängte Deutung` (noch eine Kennzahl).
 
 - Statt: "Der Job läuft nachts, wodurch eine hohe Verfügbarkeit gewährleistet wird."
 - Besser: "Der Job läuft nachts, wenn niemand im System arbeitet."

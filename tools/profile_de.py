@@ -15,7 +15,9 @@ from slopcore import (
     LETTER_WORD_RE,
     MARKDOWN_PREFIX_RE,
     _excerpt,
+    _is_placeholder,
     _mask_non_prose,
+    _shown_token,
 )
 
 try:
@@ -249,6 +251,14 @@ TELLS = [
      r"|\b(?:stellt|stellen|stellte|stellten) (?:eine?[nmrs]?|keine?[nmrs]?)\b[^.,;:!?]{0,50}\bdar\b"
      r"|\b(?:verfügt|verfügen|verfügte|verfügten) über\b",
      '"ist" oder "hat" schreiben'),
+    # The German form of ", highlighting ..." and ", ensuring ...": a tail that
+    # interprets what the sentence said. "wodurch" with a plain cause stays out.
+    ("Angehängte Deutung",
+     r",\s*(?:was|wodurch|womit)\b[^.!?,]{0,80}?\b(?:unterstreicht|unterstrich|unterstrichen|hervorhebt"
+     r"|hervorgehoben|verdeutlicht|verdeutlichte|widerspiegelt|widerspiegelte|widergespiegelt|betont|betonte"
+     r"|gewährleistet|sichergestellt|sicherstellt|gestärkt|stärkt|stärkte|gefestigt|festigt|festigte)\b"
+     r"|,\s*was (?:deutlich |klar )?(?:zeigt|zeigte|belegt|belegte), (?:dass|wie)\b",
+     "streichen oder die Folge belegen"),
 ]
 
 # Words used in Germany where Switzerland has its own standard form, from the
@@ -284,8 +294,13 @@ PLACEHOLDER_RE = re.compile(
 # better on the calibration corpus, over at least 10 labeled matches, because a
 # handful of matches can't show a rate. The changelog records each rate.
 # Konnektor am Satzanfang 188 of 199, etwa als Beispiel 35 of 36, Wort aus
-# Deutschland 88 of 105 (labeled 2026-11-30).
-CALIBRATED: set[str] = {"Konnektor am Satzanfang", "etwa als Beispiel", "Wort aus Deutschland"}
+# Deutschland 88 of 105 (labeled 2026-11-30). The checks that read the parse,
+# labeled 2026-12-01 on samples: Satzklammer and Langer Satz at their
+# thresholds below, Komma vor und 98 of 108, Funktionsverbgefüge 59 of 71.
+CALIBRATED: set[str] = {
+    "Konnektor am Satzanfang", "etwa als Beispiel", "Wort aus Deutschland",
+    "Satzklammer", "Langer Satz", "Komma vor und", "Funktionsverbgefüge",
+}
 
 _TELL_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in TELLS]
 _VARIANT_RULE_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in VARIANT_RULES]
@@ -319,13 +334,310 @@ def _sentence_tells(sentence: str, variant: str | None) -> list[tuple[str, str]]
     return matches
 
 
+# --- Lookups that need the parse ---
+# de_core_news_sm parses with the TIGER labels: "oc" links a finite auxiliary
+# to its participle or infinitive, "ag" a genitive attribute to its noun, "cd"
+# a conjunction to the first conjunct and "cj" the next conjunct to it.
+
+# More words than this between the finite verb and the verb at the clause end.
+# Calibrated: 22 of 32 brackets of 12 words or more were real, none under 10.
+BRACKET_SPAN = 11
+FINITE_AUX_TAGS = {"VAFIN", "VMFIN"}
+NONFINITE_TAGS = {"VVPP", "VAPP", "VMPP", "VVINF", "VAINF", "VMINF", "VVIZU"}
+# A colon, semicolon or dash inside a span means the parser joined two clauses.
+CLAUSE_BREAKS = {":", ";", "—", "–", "--"}
+
+
+def _words(tokens: list) -> list:
+    """Tokens that a reader counts as words: a letter or digit, so markdown symbols add nothing."""
+    return [tok for tok in tokens if not tok.is_space and any(ch.isalnum() for ch in tok.text)]
+
+
+def _bracket_end(finite):
+    """The last verb of the chain that a finite auxiliary opens, after it, or None."""
+    end, current = None, finite
+    while True:
+        verbs = [c for c in current.children if c.dep_ == "oc" and c.tag_ in NONFINITE_TAGS and c.i > finite.i]
+        if not verbs:
+            return end
+        current = max(verbs, key=lambda tok: tok.i)
+        end = current if end is None or current.i > end.i else end
+
+
+def _bracket_matches(tokens: list) -> list[tuple[str, str]]:
+    """Satzklammer: a verb-second clause whose middle field is longer than BRACKET_SPAN words."""
+    matches = []
+    for finite in tokens:
+        if finite.tag_ not in FINITE_AUX_TAGS:
+            continue
+        end = _bracket_end(finite)
+        if end is None:
+            continue
+        inside = [tok for tok in tokens if finite.i < tok.i < end.i]
+        if any(tok.text in CLAUSE_BREAKS for tok in inside):
+            continue
+        span = len(_words(inside))
+        if span > BRACKET_SPAN:
+            pair = f"{_shown_token(finite)} … {_shown_token(end)}"
+            matches.append((
+                "Satzklammer", f'Satzklammer: "{pair}": {span} Wörter in der Klammer, umstellen oder teilen'
+            ))
+    return matches
+
+
+# At least this many genitive attributes in a row: "die Prüfung der Einhaltung der Vorgaben".
+GENITIVE_CHAIN = 2
+
+
+def _genitive_matches(tokens: list) -> list[tuple[str, str]]:
+    """Genitivkette: a noun whose genitive attribute has a genitive attribute of its own."""
+    ids = {tok.i for tok in tokens}
+    matches = []
+    for head in tokens:
+        if head.dep_ == "ag" or head.pos_ not in ("NOUN", "PROPN"):
+            continue
+        chain, current = [], head
+        while True:
+            genitives = [c for c in current.children if c.dep_ == "ag" and c.i > current.i and c.i in ids]
+            if not genitives:
+                break
+            current = genitives[-1]
+            chain.append(current)
+        if len(chain) >= GENITIVE_CHAIN:
+            phrase = " ".join(_shown_token(tok) for tok in tokens if head.i <= tok.i <= chain[-1].i)
+            matches.append(("Genitivkette", f'Genitivkette: "{phrase}": auflösen'))
+    return matches
+
+
+# spaCy can't split a German compound into its parts, so a compound is long
+# by its letters. A hyphenated compound also counts its parts, leaving out
+# short parts and abbreviations: "E-Mail-Adresse" and "SAP-HR-Schnittstelle"
+# have one or two.
+COMPOUND_LETTERS = 20
+COMPOUND_PARTS = 3
+
+
+def _compound_matches(tokens: list) -> list[tuple[str, str]]:
+    """Langes Kompositum: a common noun over COMPOUND_LETTERS letters or with COMPOUND_PARTS hyphenated parts."""
+    matches = []
+    for tok in tokens:
+        if tok.tag_ != "NN" or _is_placeholder(tok):
+            continue
+        letters = sum(ch.isalpha() for ch in tok.text)
+        parts = [p for p in tok.text.split("-") if len(p) >= 3 and not p.isupper()]
+        if letters > COMPOUND_LETTERS or len(parts) >= COMPOUND_PARTS:
+            matches.append((
+                "Langes Kompositum", f'Langes Kompositum: "{tok.text}": {letters} Buchstaben, auflösen'
+            ))
+    return matches
+
+
+# Funktionsverbgefüge: (verb, preposition or "", nouns). The verb is a lemma
+# with its separable prefix ("durchführen" for "führt ... durch"). "zur
+# Verfügung stellen", "in Betrieb nehmen" and "Massnahmen treffen" stay out:
+# on the calibration corpus they were fixed terms with no plainer verb.
+SUPPORT_VERBS = [
+    ("treffen", "", {"Entscheidung", "Vereinbarung", "Auswahl", "Absprache", "Feststellung"}),
+    ("leisten", "", {"Unterstützung", "Hilfe", "Beitrag", "Folge", "Verzicht", "Gewähr", "Abhilfe"}),
+    ("nehmen", "zu", {"Kenntnis"}),
+    ("nehmen", "in", {"Anspruch", "Angriff", "Augenschein"}),
+    ("nehmen", "", {"Stellung", "Bezug", "Einfluss", "Rücksicht", "Einsicht", "Abschied"}),
+    ("kommen", "zu", {"Anwendung", "Einsatz", "Sprache", "Abschluss", "Ausführung", "Darstellung",
+                      "Auszahlung", "Verfügung"}),
+    ("gelangen", "zu", {"Anwendung", "Auszahlung", "Ausführung", "Einsatz", "Darstellung"}),
+    ("ziehen", "in", {"Erwägung", "Betracht"}),
+    ("bringen", "zu", {"Ausdruck", "Anwendung", "Abschluss", "Einsatz", "Kenntnis"}),
+    ("bringen", "in", {"Erfahrung"}),
+    ("stellen", "zu", {"Diskussion"}),
+    ("stellen", "unter", {"Beweis"}),
+    ("stellen", "in", {"Aussicht", "Rechnung"}),
+    ("finden", "", {"Anwendung", "Verwendung", "Berücksichtigung", "Beachtung", "Erwähnung", "Zustimmung"}),
+    ("setzen", "in", {"Kenntnis", "Gang"}),
+    ("geben", "in", {"Auftrag"}),
+    ("tragen", "", {"Sorge", "Rechnung"}),
+    ("machen", "", {"Gebrauch", "Mitteilung"}),
+    ("erfahren", "", {"Änderung", "Erweiterung", "Verbesserung"}),
+]
+# These verbs make a support-verb construction with any action noun.
+SUPPORT_VERBS_ANY_ACTION = {"durchführen", "vornehmen", "erfolgen"}
+ACTION_NOUN_RE = re.compile(r"\w(?:ung|tion|nahme|yse)(?:en)?$")
+_SUPPORT_LOOKUP = {(verb, prep, noun) for verb, prep, nouns in SUPPORT_VERBS for noun in nouns}
+PREPOSITION_TAGS = {"APPR", "APPRART"}
+
+
+def _verb_lemma(verb) -> str:
+    """The verb's lemma with its separable prefix in front: "durchführen" for "führt ... durch"."""
+    prefix = "".join(c.text.lower() for c in verb.children if c.dep_ == "svp")
+    return prefix + verb.lemma_.lower()
+
+
+def _support_verb_matches(tokens: list) -> list[tuple[str, str]]:
+    """Funktionsverbgefüge: a noun from SUPPORT_VERBS governed by its pale verb, directly or through a preposition."""
+    ids = {tok.i for tok in tokens}
+    matches = []
+    for noun in tokens:
+        if noun.pos_ != "NOUN":
+            continue
+        prep = noun.head if noun.head.tag_ in PREPOSITION_TAGS else None
+        verb = prep.head if prep is not None else noun.head
+        if verb.pos_ not in ("VERB", "AUX") or verb.i not in ids or verb.i == noun.i:
+            continue
+        lemma = _verb_lemma(verb)
+        prep_lemma = prep.lemma_.lower() if prep is not None else ""
+        known = {noun.lemma_, noun.text} & {n for v, p, n in _SUPPORT_LOOKUP if v == lemma and p == prep_lemma}
+        if not known and not (lemma in SUPPORT_VERBS_ANY_ACTION and not prep and ACTION_NOUN_RE.search(noun.text)):
+            continue
+        phrase = f"{prep.text} {noun.text}" if prep is not None else noun.text
+        matches.append(("Funktionsverbgefüge", f'Funktionsverbgefüge: "{phrase} {lemma}": das Verb nehmen'))
+    return matches
+
+
+# Nominalstil: at least this many nouns on -ung, -heit, -keit or -tion in one sentence.
+NOMINAL_PER_SENTENCE = 3
+NOMINALIZATION_RE = re.compile(r"\w\w(?:ung|heit|keit|tion)(?:en)?$")
+
+
+def _noun_style_matches(tokens: list) -> list[tuple[str, str]]:
+    """Nominalstil: one match for a sentence with NOMINAL_PER_SENTENCE nominalizations or more."""
+    nouns = [tok.text for tok in tokens if tok.tag_ == "NN" and NOMINALIZATION_RE.search(tok.text)]
+    if len(nouns) < NOMINAL_PER_SENTENCE:
+        return []
+    return [("Nominalstil", f'Nominalstil: "{", ".join(nouns)}": Verben nehmen')]
+
+
+COORDINATORS = {"und", "oder"}
+# A node that closes with a comma: a clause with a conjunction ("dass", "weil"),
+# a relative clause, an infinitive with "zu", an apposition or an insertion.
+CLAUSE_DEPS = {"rc", "par", "app"}
+
+
+def _is_closed_clause(tok) -> bool:
+    return (
+        tok.dep_ in CLAUSE_DEPS or tok.tag_ == "VVIZU"
+        or any(c.dep_ == "cp" or c.tag_ in ("PTKZU", "PRELS", "PRELAT") for c in tok.children)
+    )
+
+
+# Words that open a clause or an insertion after a comma: conjunctions and
+# relative pronouns by their tag, the rest by their text ("zum Beispiel",
+# "darunter"). The comma before und or oder then closes that clause.
+SUBORDINATOR_TAGS = {"KOUS", "PRELS", "PRELAT", "PWAV", "PWS"}
+INSERTION_OPENERS = {
+    "zum", "z", "etwa", "darunter", "meist", "meistens", "insbesondere", "namentlich", "vor", "als", "wie",
+    "also", "beispielsweise", "bzw", "vereinfacht", "ob", "sowie",
+}
+
+
+def _opener(segment: list):
+    """The word that opens a segment, after a preposition before a relative pronoun ("in dem")."""
+    if len(segment) > 1 and segment[0].tag_ in PREPOSITION_TAGS and segment[1].tag_ in SUBORDINATOR_TAGS:
+        return segment[1]
+    return segment[0] if segment else None
+
+
+def _segment_closes(segment: list) -> bool:
+    """True when the words since the last comma are a subordinate clause, an infinitive group or an insertion."""
+    opener = _opener(segment)
+    if opener is None:
+        return False
+    # An infinitive group ends in its infinitive and has no finite verb. The
+    # tagger often reads "einzugeben" as a plain infinitive, so "zu" isn't required.
+    infinitive_group = segment[-1].tag_ in NONFINITE_TAGS - {"VVPP", "VAPP", "VMPP"} and not any(
+        tok.tag_ in ("VVFIN", "VAFIN", "VMFIN") for tok in segment
+    )
+    return opener.tag_ in SUBORDINATOR_TAGS or opener.lower_ in INSERTION_OPENERS or infinitive_group
+
+
+def _same_clause_kind(opener, nxt) -> bool:
+    """True for two clauses opened alike: "weil A, und weil B", or two relative clauses."""
+    if opener.tag_ not in SUBORDINATOR_TAGS or nxt.tag_ not in SUBORDINATOR_TAGS:
+        return False
+    relative = ("PRELS", "PRELAT")
+    return opener.lower_ == nxt.lower_ or (opener.tag_ in relative and nxt.tag_ in relative)
+
+
+def _comma_matches(tokens: list) -> list[tuple[str, str]]:
+    """Komma vor und: a comma before und or oder that only separates the conjuncts.
+
+    The comma stays where it closes a clause or an insertion inside the first
+    conjunct ("Er sagt, dass es läuft, und geht", "über ein Netz, zum Beispiel
+    das Internet, oder") and before "und zwar" and "und sei es". Between two
+    equal clauses ("weil A, und weil B") it goes, like between main clauses and
+    items. A comma after a space is a gap from a converted page ("liegt auf ,
+    4 km"), not a comma.
+    """
+    matches = []
+    for idx, comma in enumerate(tokens[:-1]):
+        conj = tokens[idx + 1]
+        if comma.text != "," or conj.lower_ not in COORDINATORS or conj.dep_ != "cd":
+            continue
+        if comma.idx == 0 or comma.doc.text[comma.idx - 1].isspace():
+            continue
+        after = [t.lower_ for t in tokens[idx + 2:idx + 4]]
+        if after[:1] == ["zwar"] or (after[:1] == ["sei"] and after[1:] in (["es"], ["er"], ["sie"])):
+            continue
+        start = max((i for i in range(idx) if tokens[i].text in ",;:("), default=-1) + 1
+        segment = _words(tokens[start:idx])
+        nxt = tokens[idx + 2] if idx + 2 < len(tokens) else None
+        second = [c for c in conj.children if c.dep_ == "cj"]
+        if _segment_closes(segment):
+            closed = not (nxt is not None and _same_clause_kind(_opener(segment), nxt))
+        elif second and _is_closed_clause(second[0]) and second[0].dep_ not in CLAUSE_DEPS:
+            closed = False  # two equal clauses: the comma only separates them
+        else:
+            before = next((t for t in reversed(tokens[:idx]) if any(ch.isalnum() for ch in t.text)), None)
+            if before is None:
+                continue
+            first, node, closed = conj.head, before, False
+            while node.i != first.i:
+                if _is_closed_clause(node):
+                    closed = True
+                    break
+                if node.head.i == node.i:
+                    closed = True  # the first conjunct does not hold the word before the comma
+                    break
+                node = node.head
+        if not closed:
+            matches.append(("Komma vor und", f'Komma vor und: ", {conj.text}": Komma streichen'))
+    return matches
+
+
+def _parse_matches(tokens: list, variant: str | None) -> list[tuple[str, str]]:
+    """(label, message) for each match of a check that reads the parse of one sentence."""
+    matches = (
+        _bracket_matches(tokens) + _genitive_matches(tokens) + _compound_matches(tokens)
+        + _support_verb_matches(tokens) + _noun_style_matches(tokens)
+    )
+    if variant == "ch":
+        matches += _comma_matches(tokens)
+    return matches
+
+
+# Langer Satz: more words than this. Calibrated: 25 of 37 sentences of 28 words
+# or more were real, none from 20 to 27.
+LONG_SENTENCE_WORDS = 27
+
+
+def _sentence_structure_matches(tokens: list, length: int, variant: str | None) -> list[tuple[str, str]]:
+    """Matches of the checks on the build of a sentence: its length and its parse."""
+    matches = []
+    if length > LONG_SENTENCE_WORDS:
+        matches.append(("Langer Satz", f"Langer Satz ({length} Wörter): beim zweiten Verb neu anfangen"))
+    return matches + _parse_matches(tokens, variant)
+
+
 def _tell_matches(doc) -> list[list[tuple[str, str]]]:
-    """Lookup matches per sentence, computed once per document. Requirement lines have none."""
+    """Lookup matches per sentence, computed once per document. Requirement lines have none,
+    and headings get no checks on the build of a sentence."""
     if "tells" not in doc.profile_cache:
-        doc.profile_cache["tells"] = [
-            [] if kind == "requirement" else _sentence_tells(sentence, doc.variant)
-            for sentence, kind in zip(doc.sentences, doc.kinds)
-        ]
+        tokens = doc.sentence_tokens or [[] for _ in doc.sentences]
+        cache = []
+        for sentence, kind, toks, length in zip(doc.sentences, doc.kinds, tokens, doc.sentence_lengths):
+            matches = [] if kind == "requirement" else _sentence_tells(sentence, doc.variant)
+            if kind == "prose":
+                matches += _sentence_structure_matches(toks, length, doc.variant)
+            cache.append(matches)
+        doc.profile_cache["tells"] = cache
     return doc.profile_cache["tells"]
 
 

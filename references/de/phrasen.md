@@ -126,7 +126,7 @@ Verbindet "und" oder "oder" zwei Hauptsätze, Aufzählungsglieder oder gleichran
 - "weil der Build läuft und die Tests grün sind"
 - "Entweder wir verschieben den Release oder wir lassen das Feature weg."
 
-Das Komma bleibt, wenn es einen Nebensatz, eine Infinitivgruppe oder einen Einschub schliesst: "Er sagt, dass der Test grün ist, und schliesst das Ticket." Es bleibt auch vor "und zwar". Liest sich ein Satz ohne Komma zuerst falsch, mach zwei Sätze daraus.
+Das Komma bleibt, wenn es einen Nebensatz, eine Infinitivgruppe oder einen Einschub schliesst: "Er sagt, dass der Test grün ist, und schliesst das Ticket." Es bleibt auch vor "und zwar" und "und sei es". Liest sich ein Satz ohne Komma zuerst falsch, mach zwei Sätze daraus. Befund `Komma vor und`. Einen Einschub ohne Signalwort ("der Server, unser ältestes Gerät, und die Datenbank") hält der Slopometer für ein Aufzählungsglied, dort bleibt das Komma trotz Befund.
 
 ### Zahlen und Geldbeträge
 
@@ -227,8 +227,13 @@ Der Slopometer meldet deutsche Befunde mit dem Namen der Prüfung, dem gefundene
 | Konnektor am Satzanfang | kalibriert, 188 von 199 | streichen oder den Zusammenhang nennen ("deshalb", "trotzdem", "danach") |
 | etwa als Beispiel | kalibriert, 35 von 36, nur `ch` | "z.B." schreiben |
 | Wort aus Deutschland | kalibriert, 88 von 105, nur `ch` | die Schweizer Form nehmen, ausser es ist ein Name |
+| Komma vor und | kalibriert, 98 von 108, nur `ch` | Komma streichen, ausser es schliesst einen Nebensatz oder Einschub |
+| Satzklammer | kalibriert, ab 12 Wörtern 22 von 32 | umstellen oder teilen, siehe [Satzklammer](strukturen.md#satzklammer) |
+| Langer Satz | kalibriert, ab 28 Wörtern 25 von 37 | beim zweiten Verb neu anfangen |
+| Funktionsverbgefüge | kalibriert, 59 von 71 | das Verb nehmen, siehe [Nominalstil](strukturen.md#nominalstil-und-funktionsverbgefüge) |
 | Fetter Feldname | Dokumentprüfung | den Satz ohne Feldnamen schreiben |
 | Wiederholt Satz | Dokumentprüfung | einmal sagen genügt |
-| Kontrastreflex, Kopula umgangen, Bedeutung aufgebläht, Relevanz angekündigt, Werbesprache, Helferton, Debattenrahmung, Bekanntheit behauptet, Online-Präsenz, Selbstkommentar, Schlussformel, Absicherungsformel, Chatbot-Floskel, Salär | Kennzahl | von Hand prüfen, siehe oben |
+| Kontrastreflex, Kopula umgangen, Bedeutung aufgebläht, Relevanz angekündigt, Werbesprache, Helferton, Debattenrahmung, Bekanntheit behauptet, Online-Präsenz, Selbstkommentar, Schlussformel, Absicherungsformel, Chatbot-Floskel, Salär, Angehängte Deutung | Kennzahl | von Hand prüfen, siehe oben |
+| Langes Kompositum, Genitivkette, Nominalstil | Kennzahl | von Hand prüfen, siehe [Strukturen](strukturen.md) |
 
 Ein Befund heisst, dass du den Satz ansiehst. Trägt das Wort einen Fakt, bleibt es. Ein Konnektor, der einen Gegensatz oder eine Bedingung trägt, bleibt auch.
