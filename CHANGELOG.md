@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.12.0-rganz)
+## 2026-12-01 (1.12.0-rganz)
 
 ### Added
 - The plugin has two Claude Code agents. `agents/reviewer.md` (`stop-slop:reviewer`, Sonnet) reviews one English or German text in its own context. It reads the skill of the text's language and the review steps by `${CLAUDE_PLUGIN_ROOT}` path, edits a copy, runs the slopometer and returns a short report. In report mode it quotes each offender verbatim from the text and writes no file. `agents/fact-checker.md` (`stop-slop:fact-checker`, Sonnet) compares the original with the edit and lists facts that are missing, changed or new, plus claims that the edit cut. It didn't make the edit, so it doesn't take the edit as correct.
