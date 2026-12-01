@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.10.1-rganz)
+## 2026-12-01 (1.10.1-rganz)
 
 ### Fixed
 - In PowerShell on Windows, the skills' slopometer command opened a Windows dialog asking which app should open `tools/slopometer`, because the file has no extension and PowerShell doesn't read its `#!` line. Both skills and the README now name `uv run --quiet --script ../../tools/analyze.py` for PowerShell. Bash keeps the wrapper.
