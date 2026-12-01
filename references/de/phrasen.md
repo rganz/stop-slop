@@ -145,13 +145,10 @@ Nimm das Schweizer Wort, wenn es in der Schweiz die übliche Standardform ist. S
 | Deutschland | Schweiz |
 |---|---|
 | Entscheidung (Beschluss) | Entscheid |
-| Beschreibung | Beschrieb |
 | Unterbrechung | Unterbruch |
 | Renovierung, Reservierung, Nominierung | Renovation, Reservation, Nomination |
 | etwaig | allfällig |
-| bisher, bis jetzt | bis anhin |
-| binnen, innerhalb | innert |
-| zuvor | vorgängig |
+| binnen | innert |
 | bis einschliesslich | bis und mit |
 | Anfang des Jahres, Ende des Monats | anfangs Jahr, Ende Monat |
 | Angebot (kommerziell) | Offerte |
@@ -171,7 +168,6 @@ Nimm das Schweizer Wort, wenn es in der Schweiz die übliche Standardform ist. S
 | Leerzeichen | Leerschlag |
 | Fliesstext | Lauftext |
 | Telefonat | Telefon |
-| rasch, zügig | speditiv |
 | eindrucksvoll | eindrücklich |
 | klingen | tönen |
 | recyceln | rezyklieren |
@@ -196,6 +192,8 @@ Nimm das Schweizer Wort, wenn es in der Schweiz die übliche Standardform ist. S
 | Sahne | Rahm |
 | Eimer | Kessel |
 | Tüte | Sack |
+
+Beide Formen sind richtig und bleiben, auch beim Überarbeiten: "bisher" und "bis anhin", "rasch" und "speditiv", "innerhalb" und "innert", "Beschreibung" und "Beschrieb", "zuvor" und "vorgängig".
 
 Wörter mit anderer Bedeutung: "Kollege" heisst auch Freund, "Aktion" ist ein Sonderangebot, "wischen" heisst mit dem Besen putzen. "Tschüss" und "Ciao" passen nicht in eine Mail, in der man sich siezt. Die Wortliste nach Sachgebiet steht in [Helvetismen](helvetismen.md).
 

@@ -14,7 +14,7 @@ Nachher:
 
 Der Kontrastreflex behauptete einen Fehler im Frontend, den es nicht gibt. Die Schlussformel wiederholte nur. Der Kommentar nennt jetzt die Ursache, ihre Folge und den nächsten Schritt.
 
-## MR-Beschrieb
+## MR-Beschreibung
 
 Vorher:
 
@@ -27,11 +27,11 @@ Vorher:
 
 Nachher:
 
-> Zeiteinträge, die sich mit einem bestehenden Eintrag derselben Person überschneiden, lehnt die API jetzt mit 409 ab. Bis anhin hat sie beide gespeichert und die Lohnabrechnung hat die Stunden doppelt gezählt.
+> Zeiteinträge, die sich mit einem bestehenden Eintrag derselben Person überschneiden, lehnt die API jetzt mit 409 ab. Bisher hat sie beide gespeichert und die Lohnabrechnung hat die Stunden doppelt gezählt.
 >
 > Zum Prüfen: die Grenzfälle in `TimeEntryValidatorTests` (Eintrag endet genau, wenn der nächste beginnt).
 
-Überschriften, Feldnamen und die Dreierliste fielen weg. Die Beschreibung sagt, was sich für wen ändert, und zeigt, wo der Prüfer hinschauen soll. "Bis anhin" steht hier, weil ein MR-Beschrieb eine Änderung beschreibt.
+Überschriften, Feldnamen und die Dreierliste fielen weg. Die Beschreibung sagt, was sich für wen ändert, und zeigt, wo der Prüfer hinschauen soll. "Bisher" steht hier, weil eine MR-Beschreibung eine Änderung beschreibt.
 
 ## E-Mail an einen Kunden
 
