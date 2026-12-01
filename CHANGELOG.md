@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.10.0-rganz)
+## 2026-12-01 (1.10.0-rganz)
 
 ### Added
 - `tools/profile_de.py` has the German checks that read spaCy's dependency parse, as `docs/spec-german.md` plans them. Each one counts in `german_lookups` and adds findings only once it is calibrated. They skip headings and requirement lines, apart from `Angehängte Deutung`, a pattern like the other Lookups.
