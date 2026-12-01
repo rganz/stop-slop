@@ -2390,7 +2390,7 @@ class TestGermanVisuals:
     def test_long_label_in_german(self, analyze_module):
         result = analyze_module.analyze_text(_mermaid("Daten der Kunden aus dem alten System holen und dann pruefen"), language="de")
         assert [v["issue"] for v in result["visual_findings"]] == [
-            "Lange Beschriftung (mehr als 7 Wörter): auf 5 Wörter kürzen, den Rest in den Text"
+            "Lange Beschriftung (mehr als 7 Wörter): auf 5 Wörter kürzen, den Rest in den Text schreiben"
         ]
 
     def test_same_label_in_english_text_stays_english(self, analyze_module):

@@ -723,7 +723,7 @@ CHECKS: dict[str, Check] = {check.label: check for check in (
           form="{label} ({match} Knoten): {advice}"),
     Check("Zu grosses Diagramm", "visual", "aufteilen oder eine Tabelle nehmen",
           form="{label} ({match} Knoten): {advice}"),
-    Check("Lange Beschriftung", "visual", "auf 5 Wörter kürzen, den Rest in den Text",
+    Check("Lange Beschriftung", "visual", "auf 5 Wörter kürzen, den Rest in den Text schreiben",
           form="{label} (mehr als {match} Wörter): {advice}"),
     Check("Tiefe Verschachtelung", "visual", "abflachen oder aufteilen",
           form="{label} (mehr als {match} Ebenen): {advice}"),

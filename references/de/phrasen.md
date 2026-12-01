@@ -236,7 +236,7 @@ Der Slopometer meldet deutsche Befunde mit dem Namen der Prüfung, dem gefundene
 | Emoji als Schmuck | Darstellung | streichen, wenn es eine Überschrift, einen Listenpunkt oder einen Knoten schmückt. Im Satz bleibt es |
 | Grosses Diagramm | Darstellung | nur die Knoten behalten, die der Leser braucht (11 bis 20 Knoten) |
 | Zu grosses Diagramm | Darstellung | aufteilen oder eine Tabelle nehmen (über 20 Knoten) |
-| Lange Beschriftung | Darstellung | auf 5 Wörter kürzen, den Rest in den Text. Jede Zeile nach `<br/>` zählt für sich |
+| Lange Beschriftung | Darstellung | auf 5 Wörter kürzen, den Rest in den Text schreiben. Jede Zeile nach `<br/>` zählt für sich |
 | Tiefe Verschachtelung | Darstellung | abflachen oder aufteilen (Untergraphen in mehr als 2 Ebenen) |
 | Kontrastreflex, Kopula umgangen, Bedeutung aufgebläht, Relevanz angekündigt, Werbesprache, Helferton, Debattenrahmung, Bekanntheit behauptet, Online-Präsenz, Selbstkommentar, Schlussformel, Absicherungsformel, Chatbot-Floskel, Salär, Angehängte Deutung | Kennzahl | von Hand prüfen, siehe oben |
 | Genitivkette | Kennzahl, 24 von 100 | von Hand prüfen, siehe [Strukturen](strukturen.md) |
