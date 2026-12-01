@@ -80,6 +80,8 @@ Subagents do not see this skill. When you delegate a task that produces text for
 
 ## Reviewing existing text
 
-When asked to review, shorten or clean up text, read [editing existing text](../../references/review.md#editing-existing-text) and follow it before you edit. It says which wording stays and how to compare your edit with the original. For a review report, follow the rest of that file.
+For a text of about 400 words or more, or for several files, hand the review to the agent `stop-slop:reviewer` if your Agent tool offers it. Count the words with a shell command and don't read the text yourself. If the text is only in the chat, write it to a file first. Pass the file path, an output path in a temporary folder, `en`, the reader, and edit or report. For several files, start one reviewer per file in one message, in the background, and give each the same note about the reader. Show the user the reviewer's report. Don't read or change its output, and send further changes to the reviewer. When the user asked for the file to be edited, copy the output over the original with a shell command.
+
+Without that agent, and for shorter texts, review the text yourself. Read [editing existing text](../../references/review.md#editing-existing-text) and follow it before you edit. It says which wording stays and how to compare your edit with the original. For a review report, follow the rest of that file.
 
 [Examples](../../references/examples.md) has before and after pairs.

@@ -37,6 +37,12 @@ An edit of existing text keeps quotations, names, identifiers and the title as w
 The editor leaves wording that it cannot resolve, such as a relative date or a number without a unit, and lists it in the report.
 Then it compares the edit with the original, one fact at a time: see [Editing existing text](references/review.md#editing-existing-text).
 
+In Claude Code, the plugin also has two agents.
+For a text of about 400 words or more, or several files, the skill hands the review to [`stop-slop:reviewer`](agents/reviewer.md), which reads the catalogs in its own context and returns a short report.
+The reviewer has [`stop-slop:fact-checker`](agents/fact-checker.md) compare the edit with the original.
+The fact checker didn't make the edit, so it doesn't take the edit as correct.
+Agents that can't start plugin agents, such as GitHub Copilot, follow the review steps in the skill.
+
 Technical explanations should preserve why a choice exists. Link to code for recoverable details; keep necessary contracts and exceptions.
 Tables and diagrams should clarify comparisons or relationships. Decorative visuals and repeated explanations make the reader do more work.
 

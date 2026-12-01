@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (1.12.0-rganz)
+
+### Added
+- The plugin has two Claude Code agents. `agents/reviewer.md` (`stop-slop:reviewer`, Sonnet) reviews one English or German text in its own context. It reads the skill of the text's language and the review steps by `${CLAUDE_PLUGIN_ROOT}` path, edits a copy, runs the slopometer and returns a short report. In report mode it quotes each offender verbatim from the text and writes no file. `agents/fact-checker.md` (`stop-slop:fact-checker`, Sonnet) compares the original with the edit and lists facts that are missing, changed or new, plus claims that the edit cut. It didn't make the edit, so it doesn't take the edit as correct.
+- The agents link to the skills and catalogs and copy no rules from them, so nothing has to stay in sync. Tests check that each path in the agents exists, that the headings they name exist, and that both skills keep their own review steps.
+
+### Changed
+- Both skills hand a review of about 400 words or more, or of several files, to `stop-slop:reviewer` when the Agent tool offers it. The main agent counts the words with a shell command and passes the file path, an output path, the language, the reader and the mode. It shows the user the reviewer's report and doesn't read or change the output. When the user asked for the file to be edited, it copies the output over the original with a shell command. Shorter texts follow the review steps in the skill as before. So do agents that don't have the reviewer, such as GitHub Copilot.
+- The reviewer starts the fact checker and restores each fact it reports. It leaves out a cut claim, such as "studies show" or "a game-changer", and lists it in its report so that the author can decide. If it can't start the fact checker, it compares the facts itself and its report says "ran in the reviewer, not independent".
+- In a test run on a 695-word English text, the main context grew by 7.9k tokens instead of 10.9k. For a 555-word German text, it grew by 12.4k instead of 15.0k. The architecture review expected a larger saving, but without the agent the main agent also reads only the review section and not the catalogs. An independent fact check found no invented facts in the reviewer's edits, which lost no more than the edits by the main agent.
+
 ## 2026-12-01 (1.11.0-rganz)
 
 ### Fixed

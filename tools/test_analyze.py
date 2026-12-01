@@ -2414,6 +2414,68 @@ class TestSkillLinks:
         assert _github_anchor("Nominalstil und Funktionsverbgefüge") == "nominalstil-und-funktionsverbgefüge"
 
 
+AGENT_FILES = sorted((REPO / "agents").glob("*.md"))
+
+
+def _frontmatter(path: Path) -> dict[str, str]:
+    block = path.read_text(encoding="utf-8").split("---")[1]
+    return dict(line.split(": ", 1) for line in block.strip().splitlines())
+
+
+class TestReviewAgents:
+    """The plugin agents find their files through ${CLAUDE_PLUGIN_ROOT}, which Claude Code expands in an
+    agent's body. They link to the skills and catalogs instead of copying rules, so no copy can drift.
+    Both skills hand long reviews to the reviewer and keep their own review steps for agents without it."""
+
+    def test_agents_exist(self):
+        assert {p.stem for p in AGENT_FILES} == {"reviewer", "fact-checker"}
+
+    @pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.name)
+    def test_frontmatter(self, path):
+        meta = _frontmatter(path)
+        assert meta["name"] == path.stem
+        assert meta["model"] == "sonnet"
+        assert meta["description"] and meta["tools"]
+
+    @pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.name)
+    def test_plugin_paths_exist(self, path):
+        paths = re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\s`]+)", path.read_text(encoding="utf-8"))
+        assert not [p for p in paths if not (REPO / p.rstrip(".,")).exists()]
+
+    def test_reviewer_reads_both_skills_and_review_files(self):
+        text = _read("agents", "reviewer.md")
+        for target in ("skills/stop-slop/SKILL.md", "skills/stop-slop-de/SKILL.md",
+                       "references/review.md", "references/de/pruefung.md", "references/slopometer.md"):
+            assert "${CLAUDE_PLUGIN_ROOT}/" + target in text
+
+    @pytest.mark.parametrize("heading,target", [
+        ("Editing existing text", "references/review.md"),
+        ("Überarbeiten", "references/de/pruefung.md"),
+    ])
+    def test_reviewer_headings_exist(self, heading, target):
+        assert f'"{heading}"' in _read("agents", "reviewer.md")
+        assert _github_anchor(heading) in _anchors(REPO / target)
+
+    def test_reviewer_reports_where_the_fact_check_ran(self):
+        text = _read("agents", "reviewer.md")
+        assert "stop-slop:fact-checker" in text
+        assert "not independent" in text
+
+    def test_cut_claims_are_listed_not_restored(self):
+        assert "cut claim" in _read("agents", "fact-checker.md")
+        assert "Cut claims:" in _read("agents", "reviewer.md")
+
+    @pytest.mark.parametrize("skill,fallback", [
+        ("stop-slop", "../../references/review.md#editing-existing-text"),
+        ("stop-slop-de", "../../references/de/pruefung.md#überarbeiten"),
+    ])
+    def test_skills_delegate_and_keep_the_fallback(self, skill, fallback):
+        text = (REPO / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+        assert "`stop-slop:reviewer`" in text
+        assert "400" in text
+        assert f"]({fallback})" in text
+
+
 class TestGermanDocumentMessages:
     """The document-wide checks speak the language of the text."""
 
