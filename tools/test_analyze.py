@@ -2353,10 +2353,14 @@ class TestSlopometerOnWindows:
         assert (REPO / "skills" / skill / "../../tools/analyze.py").resolve().exists()
 
 
-class TestGermanSkillLinks:
-    """Every relative link in the German skill files points to an existing file."""
+ENGLISH_SKILL_FILES = [REPO / "skills" / "stop-slop" / "SKILL.md"] + sorted((REPO / "references").glob("*.md"))
 
-    @pytest.mark.parametrize("path", GERMAN_SKILL_FILES, ids=lambda p: p.name)
+
+class TestSkillLinks:
+    """Every relative link in the English and German skill files points to an existing file."""
+
+    @pytest.mark.parametrize("path", ENGLISH_SKILL_FILES + GERMAN_SKILL_FILES,
+                             ids=lambda p: str(p.relative_to(REPO)))
     def test_relative_links_resolve(self, path):
         links = re.findall(r"\]\((?!https?://|#)([^)#\s]+)", _prose_only(path.read_text(encoding="utf-8")))
         assert not [link for link in links if not (path.parent / link).exists()]
@@ -3159,71 +3163,72 @@ def test_wrapper_no_runners_exits_nonzero(tmp_path):
     assert "uv" in proc.stderr.lower() or "python" in proc.stderr.lower()
 
 
+
 class TestRequirementsMatchScript:
-    """tools/requirements.txt is the pip fallback without uv. It lists exactly the PEP 723 dependencies of analyze.py."""
+    """tools/requirements.txt lists exactly the PEP 723 dependencies of analyze.py."""
 
     def test_same_dependencies(self):
         header = (REPO / "tools" / "analyze.py").read_text(encoding="utf-8").split("# ///")[1]
-        script = re.findall(r'^#\s+"([^"]+)",', header, flags=re.M)
+        script_deps = re.findall(r'^#\s+"([^"]+)",?\s*$', header, flags=re.M)
         lines = (REPO / "tools" / "requirements.txt").read_text(encoding="utf-8").splitlines()
-        pinned = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
-        assert script and pinned == script
+        requirements = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
+        assert script_deps and requirements == script_deps
 
 
 class TestPluginManifests:
-    """The root plugin.json (Hermes) and .claude-plugin/plugin.json (Claude Code) describe the same plugin."""
+    """The root plugin.json (Hermes), .claude-plugin/plugin.json and the marketplace describe the same plugin."""
+
+    @staticmethod
+    def _load(*parts):
+        return json.loads(REPO.joinpath(*parts).read_text(encoding="utf-8"))
 
     def test_manifests_agree(self):
-        root = json.loads((REPO / "plugin.json").read_text(encoding="utf-8"))
-        claude = json.loads((REPO / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        root = self._load("plugin.json")
         root.pop("$schema", None)
-        assert root == claude
+        assert root == self._load(".claude-plugin", "plugin.json")
 
     def test_marketplace_description_matches(self):
-        claude = json.loads((REPO / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-        assert market["description"] == claude["description"]
-
-
-ENGLISH_SKILL_FILES = [REPO / "skills" / "stop-slop" / "SKILL.md"] + sorted((REPO / "references").glob("*.md"))
-
-
-class TestEnglishSkillLinks:
-    """Every relative link in the English skill files points to an existing file."""
-
-    @pytest.mark.parametrize("path", ENGLISH_SKILL_FILES, ids=lambda p: p.name)
-    def test_relative_links_resolve(self, path):
-        links = re.findall(r"\]\((?!https?://|#)([^)#\s]+)", _prose_only(path.read_text(encoding="utf-8")))
-        assert not [link for link in links if not (path.parent / link).exists()]
+        market = self._load(".claude-plugin", "marketplace.json")
+        assert market["description"] == self._load(".claude-plugin", "plugin.json")["description"]
 
 
 NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
                 "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
                 "nineteen", "twenty"]
+BLIND_COMPARISON_EVALS = {"review-ticket-keep-wording"}
+
+
+def _read(*parts):
+    return REPO.joinpath(*parts).read_text(encoding="utf-8")
 
 
 class TestEvalDocs:
     """The eval counts and default models in the READMEs match evals.json and copilot_eval.py."""
 
-    EVALS = json.loads((REPO / "evals" / "evals.json").read_text(encoding="utf-8"))["evals"]
-    README = (REPO / "README.md").read_text(encoding="utf-8")
-    EVALS_README = (REPO / "evals" / "README.md").read_text(encoding="utf-8")
-
-    def _german(self):
-        return sum(1 for ev in self.EVALS if ev["name"].startswith("de-"))
+    @staticmethod
+    def _counts():
+        evals = json.loads(_read("evals", "evals.json"))["evals"]
+        german = sum(1 for ev in evals if ev["name"].startswith("de-"))
+        assert german < len(NUMBER_WORDS), "extend NUMBER_WORDS"
+        corrections = sum(1 for ev in evals if ev["name"] not in BLIND_COMPARISON_EVALS)
+        return len(evals), corrections, german
 
     def test_readme_counts(self):
-        total, german = len(self.EVALS), self._german()
-        assert f"on {total} writing tasks" in self.README
-        assert f"{total - 1} tasks come from real corrections" in self.README
-        assert f"{NUMBER_WORDS[german].capitalize()} of them are German" in self.README
+        total, corrections, german = self._counts()
+        readme = _read("README.md")
+        assert f"on {total} writing tasks" in readme
+        assert f"{corrections} tasks come from real corrections" in readme
+        assert f"{NUMBER_WORDS[german].capitalize()} of them are German" in readme
 
     def test_evals_readme_german_count(self):
-        assert f"The {NUMBER_WORDS[self._german()]} cases whose names start with `de-`" in self.EVALS_README
+        german = self._counts()[2]
+        assert f"The {NUMBER_WORDS[german]} cases whose names start with `de-`" in _read("evals", "README.md")
 
     def test_evals_readme_default_models(self):
-        source = (REPO / "evals" / "copilot_eval.py").read_text(encoding="utf-8")
-        model = re.search(r'"--model", default="([^"]+)"', source).group(1)
-        judge = re.search(r'"--judge-model", default="([^"]+)"', source).group(1)
-        assert f"(default `{model}`)" in self.EVALS_README
-        assert f"grader (default `{judge}`)" in self.EVALS_README
+        source = _read("evals", "copilot_eval.py")
+        model = re.search(r'"--model", default="([^"]+)"', source)
+        judge = re.search(r'"--judge-model", default="([^"]+)"', source)
+        assert model and judge, "copilot_eval.py no longer sets the defaults on one line"
+        evals_readme = _read("evals", "README.md")
+        assert f"(default `{model.group(1)}`)" in evals_readme
+        assert f"grader (default `{judge.group(1)}`)" in evals_readme

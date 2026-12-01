@@ -1,4 +1,4 @@
-# pip fallback without uv. Same list as the PEP 723 header in analyze.py; a test keeps them equal.
+# The pip fallback without uv. It lists the PEP 723 dependencies of analyze.py, and a test keeps them equal.
 textstat>=0.7.0
 spacy>=3.8.0,<3.9
 lexicalrichness>=0.5.0

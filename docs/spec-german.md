@@ -1,6 +1,6 @@
 # Spec: German and Swiss Standard German
 
-Status: shipped in 1.10.0-rganz. The problem statement describes stop-slop before that release.
+This spec shipped in 1.10.0-rganz. Its problem statement describes stop-slop before that release.
 
 ## Problem Statement
 

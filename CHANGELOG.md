@@ -5,11 +5,14 @@
 ### Fixed
 - `tools/requirements.txt` listed `spacy>=3.5.0` and pytest, and no spaCy models. It now lists the same packages as the PEP 723 header of `tools/analyze.py`, both model wheels included, so `pip install -r tools/requirements.txt` installs everything. The pip hints in `tools/slopometer`, the dependency banner and the README drop the `spacy download` step.
 - `.claude-plugin/marketplace.json` has the plugin's description, which names English and German.
-- `docs/spec-german.md` starts with a status line: the spec shipped in 1.10.0-rganz, and its problem statement describes stop-slop before that release.
+- `docs/spec-german.md` opens with a sentence that says the spec shipped in 1.10.0-rganz and that its problem statement describes stop-slop before that release.
 
 ### Changed
 - The warning for text that is neither English nor German says that the analyzer checks English and German, and names `--lang de` for German. It said "English only". The English output changes only in this warning.
-- New tests keep copies equal: `requirements.txt` and the PEP 723 header, the two `plugin.json` files, the marketplace description, the eval counts in `README.md` and `evals/README.md` with `evals/evals.json`, and the default models in `evals/README.md` with `evals/copilot_eval.py`. The relative links in `skills/stop-slop/SKILL.md` and `references/*.md` get the link test that the German files have.
+
+### Added
+- Tests check that copies stay equal. They compare `requirements.txt` with the PEP 723 header, the two `plugin.json` files with each other, the marketplace description with the plugin's, the eval counts in `README.md` and `evals/README.md` with `evals/evals.json`, and the default models in `evals/README.md` with `evals/copilot_eval.py`.
+- The link test that the German skill files had now also covers `skills/stop-slop/SKILL.md` and `references/*.md`.
 
 ## 2026-12-01 (1.10.1-rganz)
 
