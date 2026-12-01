@@ -2342,6 +2342,17 @@ class TestGermanCatalogCoverage:
         assert not sorted(label for label in labels if label not in catalog)
 
 
+class TestSlopometerOnWindows:
+    """PowerShell can't run the extensionless wrapper: Windows asks which app opens it.
+    Both skills name the uv call that runs the analyzer there, and its path resolves."""
+
+    @pytest.mark.parametrize("skill", ["stop-slop", "stop-slop-de"])
+    def test_skill_names_the_uv_call(self, skill):
+        text = (REPO / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+        assert "uv run --quiet --script ../../tools/analyze.py --findings --file" in text
+        assert (REPO / "skills" / skill / "../../tools/analyze.py").resolve().exists()
+
+
 class TestGermanSkillLinks:
     """Every relative link in the German skill files points to an existing file."""
 

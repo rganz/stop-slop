@@ -68,6 +68,12 @@ From this checkout, with [uv](https://docs.astral.sh/uv/) installed:
 tools/slopometer --file README.md --findings
 ```
 
+In PowerShell on Windows, call the script through uv, because Windows can't run a file without an extension:
+
+```powershell
+uv run --quiet --script tools/analyze.py --file README.md --findings
+```
+
 `--findings` prints at most 10 findings, one per line: `S3` is the third prose sentence, `L12` is source line 12 for a visual finding. `--json` prints every metric and finding: each entry in `findings[]` has `line` (the sentence number), `sentence` (an excerpt) and `issues[]`, and each entry in `visual_findings[]` has `line` (the source line), `kind` and `issue`.
 Requirement lines (EARS "shall" clauses, IDs such as `C1-5:`) get no findings, and headings get only word-choice findings.
 `--lang` sets the language of the text: English (`en`) or German (`de`). With `auto`, the default, a text with more German than English function words is German, and anything else is English. `--variant` sets the standard for German text: `ch` (Switzerland, the default) or `de` (Germany). The JSON names both under `language` and `variant`. A German check that matches fixed characters, such as "ß", adds findings at once. Any other German check adds findings once at least 2 of 3 of at least 10 labeled matches on a German corpus were real, and until then it counts in `german_lookups`. [Phrasen](references/de/phrasen.md#befunde-des-slopometers) lists each check and its status.
