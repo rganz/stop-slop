@@ -28,7 +28,7 @@ This skill is for English text. For German text, use stop-slop-de. When a text m
 | Email or chat message | Greeting, the news, what happens next, thanks, short sentences in the sender's voice, no bullets or bold | 6 sentences |
 | Code comment | The file's existing comment style, the reason, not the steps | 1 to 2 lines |
 | Note added to a README or doc | One sentence where readers will look, with a link to the source | 3 sentences |
-| ADR | The template's headings, decision in one line, context and consequences as bullets, links | 1 page |
+| ADR | The template's headings, decision in one line, context and consequences as bullets, links | 1 sentence for the decision, at most 5 bullets each for context and consequences |
 | Plan | What you add or change, not what stays | One line per change |
 
 Tables are for comparing several items on several attributes. Headings are for documents longer than a screen.

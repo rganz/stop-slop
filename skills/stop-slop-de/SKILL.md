@@ -42,7 +42,8 @@ Die ganze Liste mit Grammatik, Zahlen und Wortschatz steht in [Varianten](../../
 | E-Mail oder Chat-Nachricht | Anrede, die Nachricht, wie es weitergeht, Dank, kurze Sätze in der Stimme des Absenders, keine Aufzählung, kein Fettdruck | 6 Sätze |
 | Code-Kommentar | Sprache und Stil der Datei, der Grund statt der Schritte | 1 bis 2 Zeilen |
 | Ergänzung in README oder Doku | Ein Satz an der Stelle, wo der Leser sucht, mit Link zur Quelle | 3 Sätze |
-| ADR oder Konzept | Die Überschriften der Vorlage, der Entscheid in einer Zeile, Kontext und Folgen als Punkte, Links | 1 Seite |
+| ADR | Die Überschriften der Vorlage, der Entscheid in einer Zeile, Kontext und Folgen als Punkte, Links | 1 Satz für den Entscheid, je höchstens 5 Punkte für Kontext und Folgen |
+| Konzept | Die Überschriften der Vorlage oder des Themas, Sätze für Begründungen, Listen für Varianten und Schritte | 1 Satz oder Punkt pro Fakt, den der Leser braucht |
 | Plan | Was du hinzufügst oder änderst, nicht was bleibt | 1 Zeile pro Änderung |
 
 Commit-Meldungen sind englisch, dafür gilt stop-slop. Tabellen sind für Vergleiche mehrerer Dinge nach mehreren Merkmalen. Überschriften braucht nur ein Text, der länger als ein Bildschirm ist.
