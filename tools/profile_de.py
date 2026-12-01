@@ -170,11 +170,11 @@ def _stopword_share(words: list[str]) -> float:
     return round(sum(1 for w in words if w in STOP_WORDS) / len(words), 3)
 
 
-# --- German tells and Swiss word lookups ---
-# Word lookups. Each produces findings only once at least 2 of 3 of its matches
+# --- Lookups: German tells and ch variant rules ---
+# Lookups (GLOSSARY.md). Each produces findings only once at least 2 of 3 of its matches
 # on the calibration corpus are real (docs/spec-german.md); until then it
-# counts in the german_tells metric. The tells follow the pattern catalog of
-# LOGIN's vermenschlichen (MIT), the Swiss lookups the owner's rules.
+# counts in the german_lookups metric. The tells follow the pattern catalog of
+# LOGIN's vermenschlichen (MIT), the variant rules the owner's rules for ch.
 # Matched on the sentence with code and quotes masked.
 
 _ROLE_ADJ = (
@@ -256,12 +256,13 @@ GERMANY_WORDS = [
     (r"parken|parkt|parkte|parkten|geparkt", "parkieren"), (r"binnen", "innert"),
 ]
 
-SWISS_LOOKUPS = [
+VARIANT_RULES = [
     ("Salär", r"\b\w*[Ss]alär\w*", '"Lohn" schreiben'),
     ("etwa als Beispiel", rf"(?:,|\bwie)\s+etwa\b(?!\s+(?:{_NUMBER_AFTER_ETWA}))", '"z.B." schreiben'),
 ]
 
-# Exact strings: they produce findings without calibration.
+# Exact checks (GLOSSARY.md): fixed strings with one meaning, so they produce
+# findings without calibration.
 PLACEHOLDER_RE = re.compile(
     r"\[[^\]\n]{0,40}\b(?:einfügen|ergänzen)\b[^\]\n]{0,10}\]|\[(?:Name|Datum|Jahr|Firma|Ort|Betrag|Quelle|Titel)\]"
     r"|\bTT\.MM\.JJJJ\b|\b20\d\d-XX-XX\b|\bhier Details ergänzen\b"
@@ -275,7 +276,7 @@ PLACEHOLDER_RE = re.compile(
 CALIBRATED: set[str] = {"Konnektor am Satzanfang", "etwa als Beispiel", "Wort aus Deutschland"}
 
 _TELL_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in TELLS]
-_SWISS_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in SWISS_LOOKUPS]
+_VARIANT_RULE_RES = [(label, re.compile(pattern, re.IGNORECASE), advice) for label, pattern, advice in VARIANT_RULES]
 # A word inside a name stays out: after a hyphen ("Rudolf-Virchow-Krankenhaus")
 # or after "Deutsche" ("Deutsche Krankenhausgesellschaft"). Both were false
 # positives on the calibration corpus.
@@ -296,7 +297,7 @@ def _sentence_tells(sentence: str, variant: str | None) -> list[tuple[str, str]]
     for label, pattern, advice in _TELL_RES:
         matches += _lookup_matches(label, pattern, advice, sentence)
     if variant == "ch":
-        for label, pattern, advice in _SWISS_RES:
+        for label, pattern, advice in _VARIANT_RULE_RES:
             matches += _lookup_matches(label, pattern, advice, sentence)
         for pattern, swiss in _GERMANY_RES:
             matches += _lookup_matches("Wort aus Deutschland", pattern, f'in der Schweiz "{swiss}"', sentence)
@@ -326,7 +327,7 @@ def empty_metrics() -> dict:
     """The German metrics of an empty text."""
     return {
         "flesch_amstad": 0, "wiener_sachtextformel": 0, "german_stopword_share": 0,
-        "german_tells": {}, "german_tell_examples": {},
+        "german_lookups": {}, "german_lookup_examples": {},
     }
 
 
@@ -360,6 +361,6 @@ def metrics(doc, final_findings: list[dict]) -> dict:
     return {
         **_readability_metrics(doc.read_text),
         "german_stopword_share": _stopword_share(doc.words),
-        "german_tells": counts,
-        "german_tell_examples": examples,
+        "german_lookups": counts,
+        "german_lookup_examples": examples,
     }

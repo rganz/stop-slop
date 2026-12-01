@@ -1870,7 +1870,7 @@ class TestGermanMetrics:
 
 
 def _tells(analyze_module, text, variant="ch"):
-    return analyze_module.analyze_text(text, language="de", variant=variant)["german_tells"]
+    return analyze_module.analyze_text(text, language="de", variant=variant)["german_lookups"]
 
 
 class TestGermanTells:
@@ -1925,7 +1925,7 @@ class TestGermanTells:
         assert _tells(analyze_module, text) == {}
 
     def test_empty_text_has_no_tells(self, analyze_module):
-        assert analyze_module.analyze_text("", language="de")["german_tells"] == {}
+        assert analyze_module.analyze_text("", language="de")["german_lookups"] == {}
 
 
 class TestSwissLookups:
@@ -1961,13 +1961,13 @@ class TestSwissLookups:
 
     def test_message_names_the_swiss_word(self, analyze_module):
         result = analyze_module.analyze_text("Sie ist bis Montag im Urlaub.", language="de")
-        assert result["german_tell_examples"]["Wort aus Deutschland"] == [
+        assert result["german_lookup_examples"]["Wort aus Deutschland"] == [
             'Wort aus Deutschland: "Urlaub": in der Schweiz "Ferien"'
         ]
 
 
 class TestUncalibratedGermanTells:
-    """Tells under the calibration bar count in german_tells but add no finding."""
+    """Tells under the calibration bar count in german_lookups but add no finding."""
 
     @pytest.mark.parametrize("text", [
         "Das System ist nicht nur schnell, sondern auch zuverlässig.",
