@@ -9,6 +9,7 @@ Lies diese Datei, wenn ein bestehender Text geprüft, gekürzt oder bereinigt we
    - Ein Wort aus den Musterlisten bleibt, wenn es einen Fakt trägt. Streich das Wort und lies den Satz noch einmal. Sagt er jetzt weniger, behalt das Wort oder sag den Fakt schlicht. Eine Gegenüberstellung, deren verneinte Hälfte ein Fakt ist, bleibt ebenfalls: "wiederholt die Anfrage, statt sie zu verwerfen". Wer "statt" durch "und nicht" ersetzt, behält den Gegensatz und macht den Satz schlechter.
    - Was du aus dem Text nicht klären kannst, bleibt stehen: ein relatives Datum ("heute Abend"), eine Zahl ohne Einheit, ein unklares "es". Eine Vermutung über Datum, Einheit oder Ursache wäre eine neue Aussage.
    - Die Stimme des Autors bleibt. Glätte keine Mundart-Färbung, keinen persönlichen Ausdruck und keinen Humor, nur weil er nicht ins Muster passt.
+   - Die Anrede des Originals bleibt, ob "Sie", "du" oder "Du". Mischt das Original die Formen, nimm die häufigere und nenn die anderen Stellen im Bericht.
 2. Vergleich die Überarbeitung mit dem Original, Fakt für Fakt. Such jede Zahl, jedes Datum, jeden Namen, jeden Bezeichner, jeden Link, jedes Zitat, jeden Entscheid und jede offene Frage des Originals in deiner Fassung. Dann lies deine Fassung auf alles, was das Original nicht sagt: eine Einheit, ein Datum, eine Ursache, eine Anzahl. Stell den Originalwortlaut überall her, wo ein Fakt fehlt, sich verändert hat oder neu ist.
 3. Sag in ein bis zwei Sätzen, was du geändert hast, wie viele Fakten du verglichen hast und welche du wiederhergestellt hast. Nenn jede Stelle, an der du eine unklare Formulierung stehen gelassen hast.
 
@@ -20,6 +21,8 @@ Geh zuerst die Fragen in [SKILL.md](../../skills/stop-slop-de/SKILL.md#nach-dem-
 - Passiv ohne Handelnden, wo der Handelnde zählt? Nennen, wer oder was handelt. Software zählt.
 - Stehen zwischen Hilfsverb und Partizip zwölf Wörter oder mehr? Umstellen oder teilen. Siehe [Satzklammer](strukturen.md#satzklammer).
 - Ein Wort aus drei oder mehr Nomen, eine Kette aus zwei Genitiven? Auflösen. Siehe [Komposita](strukturen.md#komposita-und-genitivketten).
+- Ein langer Block zwischen Artikel und Nomen ("die vom Support seit der Umstellung gesammelten Rückmeldungen")? Einen Relativsatz daraus machen. Siehe [Partizipialattribute](strukturen.md#erweiterte-partizipialattribute).
+- Wechselt die Anrede zwischen "Sie", "du" und "Du" oder steht "man", wo der Leser gemeint ist? Eine Anrede beibehalten.
 - "eine Prüfung durchführen", "zur Anwendung kommen", viele Wörter auf -ung? Das Verb nehmen. Siehe [Nominalstil](strukturen.md#nominalstil-und-funktionsverbgefüge).
 - "verfasste", "leistete Unterstützung", "bediente sich"? Das schlichte Verb nehmen.
 - Beginnt fast jeder Satz mit dem Subjekt? Das Vorfeld wechseln.

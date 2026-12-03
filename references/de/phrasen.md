@@ -26,6 +26,15 @@ Die Namen in der ersten Spalte sind die Namen der Befunde im Slopometer.
 
 Viele Chatbot-Floskeln sind wörtliche Übersetzungen englischer Formeln. In einer Antwort, die ein Mensch an einen Kunden schreibt, ist "Gerne" am Satzanfang normal ("Gerne schicken wir Ihnen …"). Das Muster ist das alleinstehende "Gerne!" vor dem eigentlichen Text.
 
+## Einstieg und Nachdruck
+
+Diese Floskeln kündigen eine Aussage an oder betonen sie im Nachhinein und tragen selbst keinen Fakt. Die erste Spalte nennt die Art, keinen Befund. Der Slopometer prüft sie nicht. Die Auswahl stützt sich auf gmmedias stop-slop-de (MIT, siehe [Lizenzen](lizenzen.md)).
+
+| Art | Beispiele | Besser |
+|---|---|---|
+| Einstieg | "In der heutigen Zeit", "Im Zeitalter der Digitalisierung", "Es liegt auf der Hand, dass", "Es steht ausser Frage, dass", "Wer kennt das nicht?", "Stellen Sie sich vor, …", "Werfen wir einen genaueren Blick auf", "Hand aufs Herz" | mit der Aussage anfangen |
+| Nachdruck | "Und das ist auch gut so.", "Ganz ehrlich?", "Punkt.", "Das ist kein Zufall.", "Lass das kurz sacken.", "Mehr braucht es nicht.", "Versteh mich nicht falsch.", "Und das ist völlig in Ordnung." | streichen oder den Grund nennen, den die Formel behauptet |
+
 ## Belege und Quellen
 
 Erfinde nie Quellen, Titel, Autoren, Jahreszahlen, Links, ISBN oder DOI. Das ist die wichtigste Regel.

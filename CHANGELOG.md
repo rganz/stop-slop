@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- stop-slop-de has three rules from [gmmedia/stop-slop-de](https://github.com/gmmedia/stop-slop-de). The phrase table takes some of its phrases, so `references/de/lizenzen.md` carries its MIT notice. The other two rules are ideas from it in our own words. Extended participial attributes, a long block between article and noun, get a section in `references/de/strukturen.md`, a line in the skill and a line in the review checklist. The skill and the review steps keep one form of address ("Sie", "du" or "Du") through a text, and a revision keeps the original's form. `references/de/phrasen.md` has a new section with stock openers and emphasis phrases, such as "Es liegt auf der Hand" and "Und das ist auch gut so". The slopometer checks none of them. The skill pointer test covers the two new sections.
+
 ## 2026-12-01 (1.13.0-rganz)
 
 ### Changed

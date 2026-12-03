@@ -91,6 +91,15 @@ Frag zweimal. Hat jemand X behauptet oder glaubt der Leser X? Bringt die Korrekt
 
 Der Konnektor bleibt, wenn er etwas trägt, das der Leser sonst verpasst: eine zweite Bedingung, eine Strafe, die zur ersten dazukommt, einen Gegensatz. Nenn dann lieber die echte Beziehung: "deshalb", "trotzdem", "danach", "dafür".
 
+## Erweiterte Partizipialattribute
+
+Zwischen Artikel und Nomen steht eine ganze Partizipgruppe: "die von der Geschäftsleitung nach langer Diskussion im Herbst beschlossene Reorganisation". Der Leser trägt alles bis zum Nomen mit, ohne zu wissen, worum es geht. Ein Relativsatz nennt zuerst das Nomen und dann, was dazugehört.
+
+- Statt: "Die vom Support seit der Umstellung auf das neue Ticketsystem gesammelten Rückmeldungen werten wir im Januar aus."
+- Besser: "Im Januar werten wir die Rückmeldungen aus, die der Support seit der Umstellung auf das neue Ticketsystem gesammelt hat."
+
+Hat das Partizip mehr als eine Ergänzung (wer, seit wann, wodurch), mach einen Relativsatz oder einen eigenen Satz daraus. Kurze Attribute wie "die geänderte Datei" oder "die gestern geänderte Datei" bleiben.
+
 ## Vorfeld
 
 KI-Deutsch beginnt auffallend oft mit dem Subjekt und folgt der englischen Satzlogik (Valentinelli, AI-Linguistica 2026). Im Deutschen steht häufig etwas anderes vorn: eine Zeit, ein Ort, ein Objekt, ein Grund.

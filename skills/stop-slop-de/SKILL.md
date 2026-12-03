@@ -60,9 +60,11 @@ Commit-Meldungen sind englisch, dafür gilt stop-slop. Tabellen sind für Vergle
 - Nimm das schlichte Verb: "schrieb" statt "verfasste", "half" statt "leistete Unterstützung", "nutzte" statt "bediente sich". Löse Funktionsverbgefüge und Nominalketten in Verben auf: "nachdem wir die Unterlagen geprüft haben" statt "nach Durchführung der Prüfung der Unterlagen". Siehe [Nominalstil](../../references/de/strukturen.md#nominalstil-und-funktionsverbgefüge).
 - Halt die Verbklammer kurz. Stehen zwischen "hat" und dem Partizip oder zwischen "wird" und dem Infinitiv zwölf Wörter oder mehr, stell um oder teil den Satz. Siehe [Satzklammer](../../references/de/strukturen.md#satzklammer).
 - Bau keine langen Komposita und Genitivketten. Ab drei Gliedern löst du auf: "die Liste der Kunden, deren Rechnung offen ist" statt "die Offene-Rechnungen-Kundenliste" oder "die Liste der Kunden der Abteilung des Verkaufs". Siehe [Komposita](../../references/de/strukturen.md#komposita-und-genitivketten).
+- Pack keine lange Partizipgruppe vor das Nomen: "die Rückmeldungen, die der Support seit März gesammelt hat" statt "die vom Support seit März gesammelten Rückmeldungen". Siehe [Partizipialattribute](../../references/de/strukturen.md#erweiterte-partizipialattribute).
 - Sag jeden Fakt einmal. Nach einer klaren Aussage hör auf: keine zweite Erklärung, keine Lehre daraus, kein "entscheidend" oder "zentral" als Etikett.
 - Beschreib, was ist, nicht wie es dazu kam. Eine erste Fassung hat kein "neu", "bisher" oder "statt". Der Leser kennt deine Anweisungen und deine Arbeitsschritte nicht. Lass "wie gewünscht", die verwendeten Skills, Analysewerte und Hinweise auf Prüfungen weg.
 - Wenn du als der Nutzer schreibst (sein Kommentar, sein E-Mail), behalt seine Sätze und Gründe. Korrigier Tippfehler. Füg keine Argumente, Risiken oder Zusammenfassungen hinzu.
+- Bleib im ganzen Text bei einer Anrede, "Sie", "du" oder "Du". Schreib nicht "man", wo du den Leser meinst. Beim Überarbeiten gilt die Anrede des Originals.
 - Teil einen Satz, der 28 Wörter oder mehr hat. Kein Semikolon in Prosa, mach zwei Sätze daraus. (Hausregel) Parallele Dinge (Folgeaufgaben, Optionen, Schritte) gehören in eine Liste. Die Länge eines Absatzes folgt dem Inhalt und eine Liste hat so viele Punkte, wie es Dinge gibt, nicht drei aus Gewohnheit.
 - Kein "Feld: Fakt" am Satzanfang und kein Doppelpunkt, der Spannung aufbaut. Schreib den Satz. (Hausregel)
 - Kein Gedankenstrich in Prosa. Stell den Satz um. Der Halbgeviertstrich ohne Leerschlag bleibt für Spannen (2020–2024).
@@ -85,6 +87,7 @@ Commit-Meldungen sind englisch, dafür gilt stop-slop. Tabellen sind für Vergle
    - Absicherungs- und Beweisformeln: "ist nicht zu verwechseln mit", "Das ist kein Beweis dafür", "Verifiziert:", "Stand meines letzten Updates"
    - unbelegte Aussagen und Trends: "Studien zeigen", "Experten sind sich einig", "in den letzten Jahren"
    - Rahmen am Anfang und am Schluss: ein erster Satz, der die Frage wiederholt, "Zusammenfassend lässt sich sagen", "Insgesamt zeigt sich"
+   - Floskeln zum Einstieg und für Nachdruck: "In der heutigen Zeit", "Es liegt auf der Hand", "Und das ist auch gut so". Siehe [Einstieg und Nachdruck](../../references/de/phrasen.md#einstieg-und-nachdruck).
    - Chatbot-Reste: "Gerne!", "Ich hoffe, das hilft", "Lassen Sie mich wissen", Zitierreste wie `utm_source=chatgpt.com`
    - Werbesprache: "atemberaubend", "im Herzen von", "eingebettet in"
    - ein fettes Schlagwort mit Doppelpunkt am Anfang jedes Absatzes

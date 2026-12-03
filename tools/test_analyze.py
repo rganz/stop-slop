@@ -2454,7 +2454,7 @@ def _anchors(path: Path) -> set[str]:
 
 
 class TestSkillPointers:
-    """Each SKILL.md points to the sections that moved out of it, and the anchors resolve,
+    """Each SKILL.md points to the catalog sections it relies on, and the anchors resolve,
     so a renamed heading can't break a pointer silently."""
 
     @pytest.mark.parametrize("skill,target", [
@@ -2464,8 +2464,10 @@ class TestSkillPointers:
         ("stop-slop-de", "../../references/slopometer.md"),
         ("stop-slop-de", "../../references/de/pruefung.md#überarbeiten"),
         ("stop-slop-de", "../../references/de/beispiele.md"),
+        ("stop-slop-de", "../../references/de/strukturen.md#erweiterte-partizipialattribute"),
+        ("stop-slop-de", "../../references/de/phrasen.md#einstieg-und-nachdruck"),
     ])
-    def test_skill_links_to_moved_section(self, skill, target):
+    def test_skill_links_to_section(self, skill, target):
         text = (REPO / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
         assert f"]({target})" in text
 
