@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "stop-slop",
-  "version": "1.13.0-rganz",
+  "version": "1.14.0-rganz",
   "description": "Prevent and remove AI writing patterns in English and German prose: size text to what the reader needs, then catch filler, invented claims and AI tells.",
   "author": { "name": "Hardik Pandya (forked by abossard, then rganz)", "url": "https://hvpandya.com" },
   "homepage": "https://github.com/rganz/stop-slop",
